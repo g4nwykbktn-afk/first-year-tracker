@@ -98,6 +98,7 @@ struct NoteEditor: View {
     @State private var tempMethod = "rectal"
     @State private var when = Date()
     @State private var loaded = false
+    @State private var addingMeasure = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -111,6 +112,12 @@ struct NoteEditor: View {
                     TextField("e.g. rash on left leg", text: $text, axis: .vertical)
                         .lineLimit(3...8)
                         .focused($focused)
+                }
+                Section {
+                    Button { addingMeasure = true } label: {
+                        Label("Writing down a weight, length or head size? Add it as a measurement so it goes on the growth chart.", systemImage: "ruler")
+                            .font(.footnote)
+                    }
                 }
                 Section("Tags (optional)") {
                     TagPicker(all: noteTags, selected: $tags)
@@ -152,6 +159,7 @@ struct NoteEditor: View {
                     Button("Save") { save(tempVal) }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+            .sheet(isPresented: $addingMeasure) { MeasureForm(cfg: cfg).environmentObject(store) }
             .onAppear {
                 guard !loaded else { return }
                 loaded = true

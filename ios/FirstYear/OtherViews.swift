@@ -97,7 +97,7 @@ struct ExportView: View {
                     Text("Home weights are plotted, but the trend and drift checks use clinic weights only.").font(.footnote)
                     Text("Only you add entries, on this phone. Nothing leaves the phone except the export file you choose to send.").font(.footnote)
                     Text("Notable events only: no feed timers or diaper counters. The Feeding and Diaper tags are there for anything unusual.").font(.footnote)
-                    Button("Edit birth details") { editingSetup = true }
+                    Button("Edit baby details (birth date, weight, gestation)") { editingSetup = true }
                 }
                 Section("About") {
                     Text("Built on CDC/AAP 2022 milestone checklists, the WHO growth standards (boys, daily tables), and AAP and NICE guidance on weight, fever and red flags. Weeks between checkpoints are interpolated and marked that way.").font(.footnote)
@@ -144,43 +144,66 @@ struct SetupView: View {
     @Environment(\.dismiss) private var dismiss
     let existing: BabyConfig?
     @State private var birth = Date()
+    @State private var birthTouched = false
     @State private var lb = ""
     @State private var oz = ""
     @State private var lenIn = ""
-    @State private var gestation = ""
+    @State private var gaWeeks = 40
+    @State private var gaDays = 0
     @State private var feeding = "exclusively breastfed"
     @State private var loaded = false
     @State private var error = ""
+    @State private var pending: BabyConfig? = nil
+    @State private var confirming = false
+
+    private var bornToday: Bool { Cal.days(from: birth, to: Date()) == 0 }
 
     var body: some View {
         Form {
             Section {
                 HStack(spacing: 14) {
                     BowEmblem().frame(width: 56, height: 56)
-                    Text("Enter his birth details once. They stay on this phone and set every date in the app.")
+                    Text(existing == nil ? "Enter his birth details once. They stay on this phone and set every date in the app." : "Fix any birth detail here. Every date and percentile updates.")
                 }
             }
-            Section("Birth") {
-                DatePicker("Birth date", selection: $birth, in: ...Date(), displayedComponents: .date)
+            Section {
+                DatePicker("Birth date", selection: Binding(get: { birth }, set: { birth = $0; birthTouched = true }), in: ...Date(), displayedComponents: .date)
+                if bornToday {
+                    Text("This says he was born today. Tap the date to change it if he was born earlier.")
+                        .font(.footnote).foregroundColor(.fyCoral)
+                }
+            } header: {
+                Text("Birth date")
+            }
+            Section {
                 HStack {
-                    Text("Weight")
-                    Spacer()
-                    TextField("lb", text: $lb).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 60)
+                    TextField("8", text: $lb).keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     Text("lb").foregroundColor(.fyMute)
-                    TextField("oz", text: $oz).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 60)
+                    TextField("9", text: $oz).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     Text("oz").foregroundColor(.fyMute)
                 }
+            } header: {
+                Text("Birth weight (pounds and ounces)")
+            }
+            Section {
                 HStack {
-                    Text("Length")
-                    Spacer()
-                    TextField("in", text: $lenIn).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                    Text("in").foregroundColor(.fyMute)
+                    TextField("20.5", text: $lenIn).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                    Text("inches").foregroundColor(.fyMute)
                 }
-                HStack {
-                    Text("Gestation")
-                    Spacer()
-                    TextField("e.g. 38w3d", text: $gestation).multilineTextAlignment(.trailing).frame(width: 120)
+            } header: {
+                Text("Birth length (optional)")
+            }
+            Section {
+                Picker("Weeks", selection: $gaWeeks) {
+                    ForEach(24...44, id: \.self) { Text("\($0) weeks").tag($0) }
                 }
+                Picker("Days", selection: $gaDays) {
+                    ForEach(0...6, id: \.self) { Text("\($0) days").tag($0) }
+                }
+            } header: {
+                Text("Born at (gestation), e.g. 38 weeks 3 days")
+            }
+            Section {
                 Picker("Feeding", selection: $feeding) {
                     ForEach(["exclusively breastfed", "formula", "mixed"], id: \.self) { Text($0).tag($0) }
                 }
@@ -188,37 +211,62 @@ struct SetupView: View {
             Section {
                 Text("Growth charts use the WHO boys' standards. Built for a full-term baby; no age correction.").font(.footnote).foregroundColor(.fyMute)
                 if !error.isEmpty { Text(error).foregroundColor(.fyCoral) }
-                Button(existing == nil ? "Save and start" : "Save") { save() }.bold()
+                Button(existing == nil ? "Check and save" : "Check and save changes") { check() }.bold()
             }
         }
-        .navigationTitle(existing == nil ? "Welcome" : "Birth details")
+        .navigationTitle(existing == nil ? "Welcome" : "Baby details")
         .toolbar {
             if existing != nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
+        }
+        .alert("Is this right?", isPresented: $confirming, presenting: pending) { cfg in
+            Button("Yes, save") { commit(cfg) }
+            Button("Change something", role: .cancel) {}
+        } message: { cfg in
+            Text(summary(cfg))
         }
         .onAppear {
             guard !loaded else { return }
             loaded = true
             if let e = existing {
                 birth = e.birth
+                birthTouched = true
                 let totalOz = e.birthWeightG / 28.3495
                 let l = Int(totalOz / 16)
                 lb = "\(l)"
-                oz = String(format: "%.1f", totalOz - Double(l) * 16)
-                lenIn = e.birthLengthCm.map { String(format: "%.1f", $0 / 2.54) } ?? ""
-                gestation = e.gestation
+                oz = String(format: "%.0f", (totalOz - Double(l) * 16).rounded())
+                lenIn = e.birthLengthCm.map { String(format: "%.2f", $0 / 2.54) } ?? ""
+                let parts = e.gestation.lowercased().split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+                if let w = parts.first, (24...44).contains(w) { gaWeeks = w }
+                if parts.count > 1, (0...6).contains(parts[1]) { gaDays = parts[1] }
                 feeding = e.feeding
             }
         }
     }
 
-    private func save() {
-        guard let l = parseNumber(lb) else { error = "Enter his birth weight in pounds and ounces."; return }
+    private func summary(_ c: BabyConfig) -> String {
+        var s = "Born \(Fmt.weekday(c.birth)), \(Calendar.current.component(.year, from: c.birth))"
+        if bornToday { s += " (today)" }
+        s += "\nWeight \(Fmt.lbOz(c.birthWeightG))"
+        if let l = c.birthLengthCm { s += "\nLength \(String(format: "%.2f", l / 2.54)) in" }
+        s += "\nBorn at \(gaWeeks) weeks \(gaDays) days\n\(c.feeding.capitalized)"
+        return s
+    }
+
+    private func check() {
+        error = ""
+        guard let l = parseNumber(lb), l >= 2, l <= 15 else { error = "Enter his birth weight: pounds in the first box, ounces in the second."; return }
         let o = parseNumber(oz) ?? 0
+        guard o < 16 else { error = "Ounces must be under 16."; return }
         let grams = ((l * 16 + o) * 28.3495).rounded()
         let len = parseNumber(lenIn).map { ($0 * 2.54 * 10).rounded() / 10 }
-        store.data.config = BabyConfig(birth: Cal.day0(birth), birthWeightG: grams, birthLengthCm: len, gestation: gestation.trimmingCharacters(in: .whitespaces), feeding: feeding)
+        pending = BabyConfig(birth: Cal.day0(birth), birthWeightG: grams, birthLengthCm: len, gestation: "\(gaWeeks)w\(gaDays)d", feeding: feeding)
+        confirming = true
+    }
+
+    private func commit(_ cfg: BabyConfig) {
+        store.data.config = cfg
         if existing != nil { dismiss() }
     }
 }

@@ -14,6 +14,7 @@ struct FirstYearApp: App {
 struct RootView: View {
     @EnvironmentObject var store: Store
     @State private var addingNote = false
+    @State private var addingMeasure = false
 
     var body: some View {
         if let cfg = store.data.config {
@@ -31,10 +32,11 @@ struct RootView: View {
                         .tabItem { Label("Export", systemImage: "square.and.arrow.up") }
                 }
                 .tint(.fyBlue)
-                Button {
-                    addingNote = true
+                Menu {
+                    Button { addingNote = true } label: { Label("Quick note", systemImage: "square.and.pencil") }
+                    Button { addingMeasure = true } label: { Label("Weight, length or head", systemImage: "ruler") }
                 } label: {
-                    Label("Note", systemImage: "plus")
+                    Label("Add", systemImage: "plus")
                         .font(.headline)
                         .padding(.horizontal, 20)
                         .frame(height: 52)
@@ -45,9 +47,10 @@ struct RootView: View {
                 }
                 .padding(.trailing, 18)
                 .padding(.bottom, 64)
-                .accessibilityLabel("Add a quick note")
+                .accessibilityLabel("Add a note or a measurement")
             }
             .sheet(isPresented: $addingNote) { NoteEditor(cfg: cfg, existing: nil).environmentObject(store) }
+            .sheet(isPresented: $addingMeasure) { MeasureForm(cfg: cfg).environmentObject(store) }
         } else {
             NavigationStack { SetupView(existing: nil) }
         }

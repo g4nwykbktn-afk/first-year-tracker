@@ -209,35 +209,52 @@ struct MeasureForm: View {
     let cfg: BabyConfig
     @State private var date = Date()
     @State private var source = "clinic"
+    @State private var metric = false
     @State private var lb = ""
     @State private var oz = ""
-    @State private var lenIn = ""
-    @State private var headIn = ""
+    @State private var kg = ""
+    @State private var len = ""
+    @State private var head = ""
     @State private var note = ""
     @State private var error = ""
 
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Date", selection: $date, in: cfg.birth...Date(), displayedComponents: .date)
-                Picker("Where", selection: $source) {
-                    Text("Clinic / visit").tag("clinic")
-                    Text("Home scale").tag("home")
+                Section {
+                    Text("Use this for numbers from a doctor's visit (or a home scale) so they go on the growth chart. Fill in only what you have.")
+                        .font(.footnote).foregroundColor(.fyMute)
+                    DatePicker("Date", selection: $date, in: cfg.birth...Date(), displayedComponents: .date)
+                    Picker("Where", selection: $source) {
+                        Text("Doctor's visit").tag("clinic")
+                        Text("Home scale").tag("home")
+                    }
+                    Picker("Units", selection: $metric) {
+                        Text("lb, oz, inches").tag(false)
+                        Text("kg, cm").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                 }
                 Section("Weight") {
-                    HStack {
-                        TextField("lb", text: $lb).keyboardType(.numberPad)
-                        Text("lb").foregroundColor(.fyMute)
-                        TextField("oz", text: $oz).keyboardType(.decimalPad)
-                        Text("oz").foregroundColor(.fyMute)
+                    if metric {
+                        HStack { TextField("e.g. 3.46", text: $kg).keyboardType(.decimalPad); Text("kg").foregroundColor(.fyMute) }
+                    } else {
+                        HStack {
+                            TextField("e.g. 7", text: $lb).keyboardType(.numberPad)
+                            Text("lb").foregroundColor(.fyMute)
+                            TextField("e.g. 10", text: $oz).keyboardType(.decimalPad)
+                            Text("oz").foregroundColor(.fyMute)
+                        }
                     }
                 }
-                Section("Length and head (optional)") {
-                    HStack { TextField("Length", text: $lenIn).keyboardType(.decimalPad); Text("in").foregroundColor(.fyMute) }
-                    HStack { TextField("Head around", text: $headIn).keyboardType(.decimalPad); Text("in").foregroundColor(.fyMute) }
+                Section("Length") {
+                    HStack { TextField(metric ? "e.g. 50.2" : "e.g. 19.75", text: $len).keyboardType(.decimalPad); Text(metric ? "cm" : "in").foregroundColor(.fyMute) }
+                }
+                Section("Head around") {
+                    HStack { TextField(metric ? "e.g. 33.5" : "e.g. 13.2", text: $head).keyboardType(.decimalPad); Text(metric ? "cm" : "in").foregroundColor(.fyMute) }
                 }
                 Section {
-                    TextField("Note, e.g. naked, before feed", text: $note)
+                    TextField("Note (optional), e.g. naked, before feed", text: $note)
                 }
                 if !error.isEmpty { Text(error).foregroundColor(.fyCoral) }
             }
@@ -252,17 +269,30 @@ struct MeasureForm: View {
 
     private func save() {
         var new: [BodyMeasure] = []
-        let l = parseNumber(lb) ?? 0, o = parseNumber(oz) ?? 0
-        if l > 0 || o > 0 {
-            new.append(BodyMeasure(date: Cal.day0(date), kind: .weight, value: ((l * 16 + o) * 28.3495).rounded(), source: source, note: note))
+        let day = Cal.day0(date)
+        var grams: Double? = nil
+        if metric {
+            if let k = parseNumber(kg) { grams = (k * 1000).rounded() }
+        } else {
+            let l = parseNumber(lb) ?? 0, o = parseNumber(oz) ?? 0
+            if o >= 16 { error = "Ounces must be under 16."; return }
+            if l > 0 || o > 0 { grams = ((l * 16 + o) * 28.3495).rounded() }
         }
-        if let v = parseNumber(lenIn) {
-            new.append(BodyMeasure(date: Cal.day0(date), kind: .length, value: (v * 2.54 * 10).rounded() / 10, source: source, note: note))
+        if let g = grams {
+            new.append(BodyMeasure(date: day, kind: .weight, value: g, source: source, note: note))
         }
-        if let v = parseNumber(headIn) {
-            new.append(BodyMeasure(date: Cal.day0(date), kind: .head, value: (v * 2.54 * 10).rounded() / 10, source: source, note: note))
+        let toCm: (Double) -> Double = { v in ((self.metric ? v : v * 2.54) * 10).rounded() / 10 }
+        if let v = parseNumber(len) {
+            new.append(BodyMeasure(date: day, kind: .length, value: toCm(v), source: source, note: note))
         }
-        if new.isEmpty { error = "Enter at least one value."; return }
+        if let v = parseNumber(head) {
+            new.append(BodyMeasure(date: day, kind: .head, value: toCm(v), source: source, note: note))
+        }
+        if new.isEmpty { error = "Enter at least one number."; return }
+        for m in new {
+            let z = WHO.z(m.kind, day: Cal.days(from: cfg.birth, to: m.date), value: WHO.whoUnits(m))
+            if abs(z) > 5 { error = "The \(m.kind.rawValue) looks far outside the normal range. Check the number and the units."; return }
+        }
         store.data.measures.append(contentsOf: new)
         dismiss()
     }

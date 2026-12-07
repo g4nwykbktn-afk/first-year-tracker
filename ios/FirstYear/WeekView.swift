@@ -5,6 +5,8 @@ struct WeekView: View {
     let cfg: BabyConfig
     @State private var viewWeek: Int = -1
     @State private var cpSel: Int? = nil
+    @State private var editingDetails = false
+    @State private var addingMeasure = false
 
     private var content: BabyContent { BabyContent(config: cfg) }
     private var today: Int { content.dayOf(Date()) }
@@ -22,6 +24,12 @@ struct WeekView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header(c)
+                    Button { addingMeasure = true } label: {
+                        Label("Add today's weight, length or head", systemImage: "ruler")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.fyBlue)
                     HStack {
                         Button("‹ Week") { viewWeek = max(0, week - 1); cpSel = nil }.disabled(week <= 0)
                         Button("This week") { viewWeek = -1; cpSel = nil }
@@ -69,6 +77,8 @@ struct WeekView: View {
                 .padding(.bottom, 70)
             }
             .navigationBarHidden(true)
+            .sheet(isPresented: $editingDetails) { NavigationStack { SetupView(existing: cfg) }.environmentObject(store) }
+            .sheet(isPresented: $addingMeasure) { MeasureForm(cfg: cfg).environmentObject(store) }
         }
     }
 
@@ -85,6 +95,11 @@ struct WeekView: View {
                     Text(Fmt.weekday(Date())).font(.subheadline).foregroundColor(.fyMute)
                     Text(today < 0 ? "Before birth" : "Week \(today / 7), day \(today % 7)").font(.largeTitle.bold())
                     Text(ageLine(c)).font(.subheadline).foregroundColor(.fyMute)
+                    Button { editingDetails = true } label: {
+                        Label("Baby details", systemImage: "pencil").font(.subheadline.bold())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.fyBlue)
                 }
                 Spacer()
                 BowEmblem().frame(width: 72, height: 72)
