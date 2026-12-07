@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>First-year tracker</title>
+<meta name="theme-color" content="#d9ecf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16293a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="First Year">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 aria-hidden=%22true%22%3E%3Cpath d=%22M20 5Q54 32 20 59%22 fill=%22none%22 stroke=%22%231f4f78%22 stroke-width=%224.5%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M20 5V59%22 stroke=%22%235b6977%22 stroke-width=%221.5%22/%3E%3Cpath d=%22M11 32H56%22 stroke=%22%2318222d%22 stroke-width=%222.5%22/%3E%3Cpath d=%22M62 32L52 26.5L54.5 32L52 37.5Z%22 fill=%22%23c8432b%22/%3E%3Cpath d=%22M15 32l-5-6M15 32l-5 6M20 32l-5-6M20 32l-5 6%22 stroke=%22%23c8432b%22 stroke-width=%222.5%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender and calm; a parent's record book, never an alarm panel, except where it must be.
+   IDEA: the baby's health card: a year-long track with five stamped checkpoints, filled in week by week.
+   PICTURE: the year track plus a progress ring toward the next checkpoint, at the top of the week view.
+   COLOUR and TYPE (bow-and-arrow identity: the year is an arrow's flight to a 1-year target): white ground, deep harbour blue for structure, sky field for the header, coral only for urgent things. Nunito headings, Nunito Sans body.
+   LAYOUT: one phone column, max 720px; bottom tab bar; a round + Note button always in reach. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1620);--ink:light-dark(#18222d,#e8eef4);--mute:light-dark(#5b6977,#9fb0bf);
+--sky:light-dark(#d9ecf8,#16293a);--blue:light-dark(#1f4f78,#8cc3ec);--line:light-dark(#e3e9ef,#233445);
+--card:light-dark(#f5f9fc,#132130);--coral:light-dark(#c8432b,#ff8a73);--coralbg:light-dark(#fdece8,#3a1d18);
+--amber:light-dark(#8a5a00,#f2c46b);--amberbg:light-dark(#fff4dc,#33290f);--ok:light-dark(#2f6b4f,#8fd3b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,7vw,40px)}h2{font-size:22px;margin:28px 0 10px}h3{font-size:17px;margin:18px 0 6px}
+p{margin:6px 0}a{color:var(--blue)}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header.top{background:var(--sky);padding:calc(18px + env(safe-area-inset-top)) 0 20px}
+.sub{color:var(--mute);font-size:14px}
+.mute{color:var(--mute)}
+.banner{background:var(--amberbg);color:var(--amber);font-size:14px;padding:8px 12px;border-radius:10px;margin-top:10px}
+.banner:empty{display:none}
+/* year track */
+.hero{display:flex;gap:12px;align-items:center;justify-content:space-between}.emblem{flex:none;width:clamp(64px,18vw,92px);aspect-ratio:1}.emblem svg{width:100%;height:100%}
+.track{position:relative;height:56px;margin:18px 18px 0 22px}
+.rail{position:absolute;left:0;right:0;top:17px;height:3px;border-radius:2px;background:light-dark(#1f4f7833,#8cc3ec33)}.fl{position:absolute;left:-20px;top:9px;width:22px;height:18px}
+.fill{position:absolute;left:0;top:17px;height:3px;border-radius:2px;background:var(--ink)}
+.cp{position:absolute;top:8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle,var(--blue) 0 2.5px,var(--bg) 3px);border:3px solid var(--blue)}
+.cp.done{background:radial-gradient(circle,var(--bg) 0 2.5px,var(--blue) 3px)}
+.cp.goal{top:2px;width:32px;height:32px;margin-left:-16px;border:0;background:repeating-radial-gradient(circle,var(--coral) 0 3px,var(--bg) 3px 6px)}
+.cpl{position:absolute;top:32px;transform:translateX(-50%);font-size:13px;font-weight:700;color:var(--blue);white-space:nowrap}
+.you{position:absolute;top:10px;width:0;height:0;margin-left:-3px;border-left:15px solid var(--coral);border-top:8px solid transparent;border-bottom:8px solid transparent}
+.view{position:absolute;top:10px;height:16px;border:2px solid var(--ink);border-radius:5px;opacity:.55}
+/* week nav */
+.wnav{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+button,.btn{font:700 15px "Nunito Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+button.ghost{border-color:transparent;background:transparent}
+button:disabled{opacity:.45}
+/* checkpoint */
+.cpcard{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;margin-top:20px}
+.ring{width:120px;height:120px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+.ms{list-style:none;padding:0;margin:0}
+.ms li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+.ms input[type=checkbox]{width:24px;height:24px;margin:2px 0 0;accent-color:var(--blue)}
+.ms .seen{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ok);margin-top:4px;flex-wrap:wrap}
+.ms .seen input{font-size:16px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:36px}
+.dom{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 0}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--mute);vertical-align:middle}
+.badge.anchor{color:var(--blue);border-color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
+.card dl{margin:0}.card dt{font-weight:700;margin-top:10px}.card dt:first-child{margin-top:0}.card dd{margin:2px 0 0}
+.note{border-left:4px solid var(--blue);padding:8px 12px;margin:8px 0;background:var(--card);border-radius:0 10px 10px 0}
+.note.warn{border-color:var(--coral);background:var(--coralbg)}
+.note.info{border-color:var(--amber);background:var(--amberbg)}
+.tag{font-size:12px;font-weight:700;color:var(--mute)}
+/* growth */
+.fig{position:relative;min-height:300px;margin:8px 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.form{display:grid;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>label{flex:1 1 140px}
+label{display:block;font-size:14px;font-weight:700}
+input,select,textarea{font:16px "Nunito Sans",system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:110px;resize:vertical}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:800 clamp(22px,6vw,28px) Nunito,system-ui,sans-serif;color:var(--blue)}
+/* log */
+.entry{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px}
+.entry time{font-weight:700;color:var(--mute);font-size:14px;white-space:nowrap}
+.entry p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.daylbl{font:800 15px Nunito,system-ui,sans-serif;margin:20px 0 2px;color:var(--blue)}
+/* flags */
+.tier{border-radius:16px;padding:14px 16px;margin:14px 0;border:2px solid var(--line)}
+.tier.t1{border-color:var(--coral);background:var(--coralbg)}
+.tier.t2{border-color:var(--amber);background:var(--amberbg)}
+.tier h2{margin:0 0 6px;font-size:20px}
+.tier ul{margin:6px 0 0;padding-left:20px}.tier li{margin:5px 0}
+.fever{font:800 clamp(24px,7vw,34px) Nunito,system-ui,sans-serif;color:var(--coral)}
+/* nav, fab, sheet */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;font-size:12px;font-weight:700;color:var(--mute);text-decoration:none;gap:2px}
+nav.tabs a[aria-current=page]{color:var(--blue)}
+nav.tabs svg{width:22px;height:22px}
+.fab{position:fixed;right:max(16px,calc(50vw - 344px));bottom:calc(74px + env(safe-area-inset-bottom));min-height:56px;border-radius:28px;padding:0 22px;background:var(--coral);color:#fff;border:0;font-size:17px;box-shadow:0 6px 18px #0003;z-index:6}
+.sheet{position:fixed;inset:0;background:#0007;display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:15px;display:none;gap:12px;align-items:center;z-index:12;max-width:92vw}
+.toast.show{display:flex}.toast button{min-height:36px;background:transparent;color:var(--bg);border-color:var(--bg)}
+section[hidden]{display:none}
+pre{overflow-x:auto;background:var(--card);padding:10px;border-radius:10px;font-size:12px;max-height:240px}
+@media(max-width:600px){.cpcard{grid-template-columns:96px minmax(0,1fr)}.ring{width:96px;height:96px}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="hero"><div>
+  <div class="sub" id="today"></div>
+  <h1 id="ageTitle">Week 0</h1>
+  <div class="sub" id="ageSub"></div>
+  </div><div class="emblem"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 5Q54 32 20 59" fill="none" stroke="var(--blue)" stroke-width="4.5" stroke-linecap="round"/><path d="M20 5V59" stroke="var(--mute)" stroke-width="1.5"/><path d="M11 32H56" stroke="var(--ink)" stroke-width="2.5"/><path d="M62 32L52 26.5L54.5 32L52 37.5Z" fill="var(--coral)"/><path d="M15 32l-5-6M15 32l-5 6M20 32l-5-6M20 32l-5 6" stroke="var(--coral)" stroke-width="2.5" stroke-linecap="round"/></svg></div></div>
+  <div class="track" id="track" aria-label="First year with checkpoints"></div>
+  <div class="banner" id="syncBanner"></div>
+</div></header>
+
+<section id="v-setup" class="wrap" hidden>
+  <h2>Set up</h2>
+  <p>Enter his birth details once. They stay on this phone and set every date in the app.</p>
+  <form class="form" id="sForm">
+    <label>Birth date<input type="date" id="sBirth" required></label>
+    <div class="row"><label>Birth weight lb<input type="number" id="sLb" inputmode="numeric" min="2" max="15" required></label><label>oz<input type="number" id="sOz" inputmode="decimal" min="0" max="15.9" step="0.1" required></label></div>
+    <div class="row"><label>Birth length in<input type="number" id="sLen" inputmode="decimal" step="0.1" min="12" max="26"></label><label>Gestation (e.g. 38w3d)<input type="text" id="sGa" maxlength="10"></label></div>
+    <label>Feeding<select id="sFeed"><option>exclusively breastfed</option><option>formula</option><option>mixed</option></select></label>
+    <p class="sub">The growth charts use the WHO boys' standards. Built for a full-term baby; no age correction.</p>
+    <div><button class="pri" type="submit">Save and start</button> <button type="button" id="sCancel" hidden>Cancel</button></div>
+  </form>
+</section>
+<main class="wrap" id="mainWrap">
+<section id="v-week">
+  <div class="wnav">
+    <button id="prevW" aria-label="Previous week">‹ Week</button>
+    <button id="todayW">This week</button>
+    <button id="nextW" aria-label="Next week">Week ›</button>
+    <span class="sub" id="wRange"></span>
+  </div>
+  <div class="cpcard">
+    <svg class="ring" id="ring" viewBox="0 0 120 120" aria-hidden="true"></svg>
+    <div><h2 id="cpTitle" style="margin:0"></h2><p class="sub" id="cpSub"></p></div>
+  </div>
+  <div class="chips" id="cpChips" role="group" aria-label="Checkpoint"></div>
+  <p class="sub">Each item is something 75% or more of babies do by this date (CDC/AAP 2022). Many do it weeks earlier. Tick it the day you first see it; the date is saved.</p>
+  <div id="cpPast"></div>
+  <div id="msList"></div>
+  <h2 id="wkHead">This week</h2>
+  <div id="wkBody"></div>
+  <div id="wkAlerts"></div>
+</section>
+
+<section id="v-growth" hidden>
+  <h2>Growth</h2>
+  <div class="stats" id="gStats"></div>
+  <div id="gAlerts"></div>
+  <div class="row" style="margin-top:14px">
+    <div class="seg" id="gMetric" role="group" aria-label="Measure"><button data-m="weight" aria-pressed="true">Weight</button><button data-m="length">Length</button><button data-m="head">Head</button></div>
+    <div class="seg" id="gRange" role="group" aria-label="Range"><button data-r="91" aria-pressed="true">3 months</button><button data-r="365">Year</button></div>
+  </div>
+  <div class="fig"><svg id="chart" role="img" aria-label="WHO percentile chart"></svg></div>
+  <p class="sub">Bands: WHO boys' standard, 3rd to 97th percentile, median dashed; dotted lines mark the 2nd and 98th (US "talk to your pediatrician" line). Filled dots are clinic, hollow are home. The trend and drift checks use clinic weights only.</p>
+  <h2>Add a measurement</h2>
+  <form class="form" id="mForm">
+    <div class="row">
+      <label>Date<input type="date" id="mDate" required></label>
+      <label>Where<select id="mSrc"><option value="clinic">Clinic / visit</option><option value="home">Home scale</option></select></label>
+    </div>
+    <div class="row">
+      <label>Weight lb<input type="number" id="mLb" inputmode="numeric" min="0" max="40" step="1"></label>
+      <label>oz<input type="number" id="mOz" inputmode="decimal" min="0" max="15.9" step="0.1"></label>
+      <label>or kg<input type="number" id="mKg" inputmode="decimal" min="0" max="20" step="0.001"></label>
+    </div>
+    <div class="row">
+      <label>Length in<input type="number" id="mLenIn" inputmode="decimal" step="0.1" min="0" max="40"></label>
+      <label>or cm<input type="number" id="mLenCm" inputmode="decimal" step="0.1" min="0" max="100"></label>
+    </div>
+    <div class="row">
+      <label>Head in<input type="number" id="mHcIn" inputmode="decimal" step="0.1" min="0" max="25"></label>
+      <label>or cm<input type="number" id="mHcCm" inputmode="decimal" step="0.1" min="0" max="60"></label>
+    </div>
+    <label>Note (optional)<input type="text" id="mNote" maxlength="200" placeholder="e.g. naked, before feed"></label>
+    <div><button class="pri" type="submit">Save measurement</button> <span class="sub" id="mMsg"></span></div>
+  </form>
+  <h2>All measurements</h2>
+  <div class="scroll"><table id="mTable"></table></div>
+</section>
+
+<section id="v-log" hidden>
+  <h2>Log</h2>
+  <div class="row"><label style="flex:2 1 200px">Search<input type="search" id="lq" placeholder="rash, feeding, left leg…"></label></div>
+  <div class="chips" id="lTags"></div>
+  <div id="lList"></div>
+</section>
+
+<section id="v-flags" hidden>
+  <h2>Red flags</h2>
+  <div class="card"><div class="sub">Fever line for his age today</div><div class="fever" id="fLine"></div><p id="fNote"></p></div>
+  <div id="flags"></div>
+</section>
+
+<section id="v-export" hidden>
+  <h2>Weekly export</h2>
+  <p>One file with every note, measurement (with WHO percentile) and milestone date. Upload it to the project chat each week and the master trend file gets updated.</p>
+  <p class="sub" id="xInfo"></p>
+  <div class="row"><button class="pri" id="xSave">Download export file</button><button id="xCopy">Copy as text</button></div>
+  <div class="row" style="margin-top:10px"><label style="flex:1 1 240px">Restore from an export file<input type="file" id="xFile" accept="application/json,.json"></label></div>
+  <p><a href="#setup">Edit birth details</a></p>
+  <p class="sub" id="xMsg"></p>
+  <pre id="xPre" hidden></pre>
+  <h2>Settings I picked for you</h2>
+  <div class="card"><dl>
+    <dt>Home weights (default)</dt><dd>Logged and plotted as hollow dots. The trend line and percentile-drift checks use clinic weights only, because home scales and clothing add noise. The first-3-weeks weight-loss check uses any weight.</dd>
+    <dt>Who can add entries (default)</dt><dd>Just you, on this phone. Nothing leaves the phone except the export file you choose to send.</dd>
+    <dt>Feeds and diapers (default)</dt><dd>Notable events only, no feed timers or diaper counters. The Feeding and Diaper tags are there for anything unusual.</dd>
+  </dl></div>
+  <h2>About this app</h2>
+  <p>Built on two research reports from December 7, 2026: CDC/AAP 2022 milestone checklists, WHO growth standards (daily LMS tables from WHO's own anthro data), AAP and NICE guidance on weight, fever and red flags. Weeks between checkpoints are interpolated and marked that way. Wonder Weeks "leaps" and fixed growth-spurt dates are not used, because the evidence is weak.</p>
+  <p>Install: in Safari, tap Share, then Add to Home Screen. On Android Chrome, use the menu's Install app. It works offline after the first visit.</p>
+  <p>Vaccines are not scheduled here on purpose. US federal guidance has been in flux since 2025, so ask your pediatrician what is due at each visit.</p>
+  <p><b>This is general information, not medical advice.</b> When in doubt, call your pediatrician. In an emergency, call 911.</p>
+  <p class="sub" id="store"></p>
+</section>
+</main>
+
+<button class="fab" id="fab" aria-label="Add a quick note">+ Note</button>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>This week</a>
+  <a href="#growth" data-v="growth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M5 16l5-5 4 3 6-7"/></svg>Growth</a>
+  <a href="#log" data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Log</a>
+  <a href="#flags" data-v="flags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Red flags</a>
+  <a href="#export" data-v="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Export</a>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="panel">
+    <h2 id="sTitle" style="margin:0 0 10px">Quick note</h2>
+    <form class="form" id="nForm">
+      <label>What happened<textarea id="nText" maxlength="2000" placeholder="e.g. rash on left leg" required></textarea></label>
+      <div class="chips" id="nTags" role="group" aria-label="Tags"></div>
+      <div id="nTemp" hidden class="row">
+        <label>Temperature °F<input type="number" id="nTempV" inputmode="decimal" step="0.1" min="90" max="110"></label>
+        <label>How taken<select id="nTempM"><option>rectal</option><option>armpit</option><option>forehead</option><option>ear</option><option>other</option></select></label>
+      </div>
+      <div id="nHint"></div>
+      <label>When<input type="datetime-local" id="nWhen"></label>
+      <div class="row"><button class="pri" type="submit">Save note</button><button type="button" id="nCancel">Cancel</button><button type="button" class="ghost" id="nDel" hidden>Delete</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Undo</button></div>
+
+<script>
+{
+const WEI="0.3487,3.3464,0.14602|0.3127,3.3174,0.14693|0.3029,3.337,0.14676|0.2959,3.3627,0.14647|0.2903,3.3915,0.14611|0.2855,3.4223,0.14571|0.2813,3.4545,0.14528|0.2776,3.4879,0.14483|0.2742,3.5222,0.14436|0.2711,3.5576,0.14388|0.2681,3.5941,0.14339|0.2654,3.6319,0.1429|0.2628,3.671,0.14241|0.2604,3.7113,0.14192|0.2581,3.7529,0.14142|0.2558,3.7956,0.14093|0.2537,3.8389,0.14044|0.2517,3.8828,0.13996|0.2497,3.927,0.13948|0.2478,3.9714,0.139|0.246,4.0158,0.13853|0.2442,4.0603,0.13807|0.2425,4.1046,0.13761|0.2408,4.1489,0.13715|0.2392,4.193,0.1367|0.2376,4.2369,0.13626|0.2361,4.2806,0.13582|0.2346,4.324,0.13539|0.2331,4.3671,0.13497|0.2317,4.41,0.13455|0.2303,4.4525,0.13413|0.229,4.4946,0.13372|0.2276,4.5363,0.13332|0.2263,4.5776,0.13292|0.225,4.6185,0.13253|0.2237,4.659,0.13215|0.2225,4.699,0.13177|0.2213,4.7386,0.13139|0.2201,4.7778,0.13102|0.2189,4.8166,0.13066|0.2178,4.8549,0.1303|0.2166,4.8928,0.12994|0.2155,4.9303,0.1296|0.2144,4.9674,0.12925|0.2133,5.0041,0.12891|0.2122,5.0404,0.12858|0.2112,5.0763,0.12825|0.2101,5.1118,0.12792|0.2091,5.1469,0.1276|0.2081,5.1817,0.12729|0.2071,5.2161,0.12698|0.2061,5.2501,0.12667|0.2052,5.2837,0.12637|0.2042,5.3171,0.12607|0.2032,5.35,0.12577|0.2023,5.3826,0.12548|0.2014,5.4149,0.1252|0.2005,5.4468,0.12491|0.1996,5.4784,0.12463|0.1987,5.5097,0.12436|0.1978,5.5407,0.12409|0.1969,5.5714,0.12382|0.196,5.6018,0.12356|0.1952,5.6319,0.1233|0.1943,5.6617,0.12304|0.1935,5.6912,0.12279|0.1926,5.7205,0.12254|0.1918,5.7494,0.12229|0.191,5.7781,0.12205|0.1902,5.8065,0.12181|0.1894,5.8346,0.12157|0.1886,5.8625,0.12134|0.1878,5.8901,0.12111|0.187,5.9174,0.12088|0.1863,5.9445,0.12066|0.1855,5.9713,0.12044|0.1847,5.9979,0.12022|0.184,6.0242,0.12001|0.1832,6.0503,0.1198|0.1825,6.0762,0.11959|0.1818,6.1018,0.11939|0.181,6.1272,0.11918|0.1803,6.1523,0.11899|0.1796,6.1772,0.11879|0.1789,6.2019,0.1186|0.1782,6.2264,0.11841|0.1775,6.2507,0.11822|0.1768,6.2748,0.11803|0.1761,6.2986,0.11785|0.1754,6.3223,0.11767|0.1747,6.3457,0.1175|0.174,6.369,0.11732|0.1734,6.3921,0.11715|0.1727,6.4149,0.11698|0.172,6.4376,0.11682|0.1714,6.4601,0.11666|0.1707,6.4824,0.11649|0.1701,6.5046,0.11634|0.1694,6.5265,0.11618|0.1688,6.5483,0.11603|0.1682,6.5699,0.11588|0.1675,6.5914,0.11573|0.1669,6.6126,0.11558|0.1663,6.6338,0.11544|0.1657,6.6547,0.1153|0.1651,6.6755,0.11516|0.1644,6.6962,0.11502|0.1638,6.7166,0.11489|0.1632,6.737,0.11476|0.1626,6.7572,0.11463|0.162,6.7772,0.1145|0.1614,6.7971,0.11438|0.1609,6.8168,0.11425|0.1603,6.8365,0.11413|0.1597,6.8559,0.11401|0.1591,6.8753,0.1139|0.1585,6.8945,0.11378|0.158,6.9135,0.11367|0.1574,6.9325,0.11356|0.1568,6.9513,0.11345|0.1563,6.9699,0.11334|0.1557,6.9885,0.11324|0.1551,7.0069,0.11313|0.1546,7.0252,0.11303|0.154,7.0434,0.11293|0.1535,7.0615,0.11283|0.1529,7.0794,0.11274|0.1524,7.0972,0.11265|0.1519,7.1149,0.11255|0.1513,7.1325,0.11246|0.1508,7.15,0.11237|0.1502,7.1674,0.11229|0.1497,7.1846,0.1122|0.1492,7.2018,0.11212|0.1487,7.2188,0.11204|0.1481,7.2357,0.11196|0.1476,7.2525,0.11188|0.1471,7.2692,0.1118|0.1466,7.2858,0.11172|0.1461,7.3023,0.11165|0.1456,7.3187,0.11158|0.1451,7.335,0.1115|0.1446,7.3512,0.11143|0.1441,7.3673,0.11137|0.1436,7.3833,0.1113|0.1431,7.3992,0.11123|0.1426,7.415,0.11117|0.1421,7.4307,0.11111|0.1416,7.4463,0.11104|0.1411,7.4618,0.11098|0.1406,7.4772,0.11092|0.1401,7.4925,0.11087|0.1396,7.5077,0.11081|0.1391,7.5228,0.11075|0.1387,7.5379,0.1107|0.1382,7.5528,0.11065|0.1377,7.5677,0.11059|0.1372,7.5824,0.11054|0.1368,7.5971,0.11049|0.1363,7.6117,0.11044|0.1358,7.6262,0.1104|0.1354,7.6406,0.11035|0.1349,7.655,0.11031|0.1344,7.6692,0.11026|0.134,7.6834,0.11022|0.1335,7.6975,0.11018|0.1331,7.7115,0.11013|0.1326,7.7255,0.11009|0.1322,7.7394,0.11005|0.1317,7.7532,0.11002|0.1313,7.7669,0.10998|0.1308,7.7805,0.10994|0.1304,7.7941,0.10991|0.1299,7.8076,0.10987|0.1295,7.821,0.10984|0.129,7.8344,0.1098|0.1286,7.8477,0.10977|0.1282,7.8609,0.10974|0.1277,7.8741,0.10971|0.1273,7.8871,0.10968|0.1269,7.9002,0.10965|0.1264,7.9131,0.10962|0.126,7.926,0.10959|0.1256,7.9389,0.10957|0.1251,7.9516,0.10954|0.1247,7.9643,0.10951|0.1243,7.977,0.10949|0.1239,7.9895,0.10946|0.1235,8.0021,0.10944|0.123,8.0145,0.10942|0.1226,8.0269,0.1094|0.1222,8.0392,0.10937|0.1218,8.0515,0.10935|0.1214,8.0637,0.10933|0.121,8.0759,0.10931|0.1206,8.0879,0.10929|0.1201,8.1,0.10927|0.1197,8.112,0.10925|0.1193,8.1239,0.10924|0.1189,8.1357,0.10922|0.1185,8.1475,0.1092|0.1181,8.1593,0.10919|0.1177,8.171,0.10917|0.1173,8.1826,0.10915|0.1169,8.1942,0.10914|0.1165,8.2058,0.10913|0.1161,8.2173,0.10911|0.1157,8.2287,0.1091|0.1153,8.2401,0.10908|0.1149,8.2514,0.10907|0.1145,8.2627,0.10906|0.1142,8.2739,0.10905|0.1138,8.2851,0.10903|0.1134,8.2963,0.10902|0.113,8.3074,0.10901|0.1126,8.3184,0.109|0.1122,8.3294,0.10899|0.1118,8.3404,0.10898|0.1115,8.3513,0.10897|0.1111,8.3621,0.10896|0.1107,8.3729,0.10895|0.1103,8.3837,0.10894|0.1099,8.3944,0.10894|0.1096,8.4051,0.10893|0.1092,8.4157,0.10892|0.1088,8.4263,0.10891|0.1084,8.4369,0.10891|0.1081,8.4474,0.1089|0.1077,8.4578,0.10889|0.1073,8.4683,0.10889|0.107,8.4787,0.10888|0.1066,8.489,0.10887|0.1062,8.4993,0.10887|0.1059,8.5096,0.10886|0.1055,8.5198,0.10886|0.1051,8.53,0.10885|0.1048,8.5401,0.10885|0.1044,8.5502,0.10884|0.104,8.5603,0.10884|0.1037,8.5704,0.10884|0.1033,8.5804,0.10883|0.103,8.5903,0.10883|0.1026,8.6003,0.10882|0.1023,8.6102,0.10882|0.1019,8.62,0.10882|0.1015,8.6299,0.10882|0.1012,8.6397,0.10881|0.1008,8.6494,0.10881|0.1005,8.6592,0.10881|0.1001,8.6689,0.10881|0.0998,8.6785,0.10881|0.0994,8.6882,0.1088|0.0991,8.6978,0.1088|0.0987,8.7073,0.1088|0.0984,8.7169,0.1088|0.0981,8.7264,0.1088|0.0977,8.7359,0.1088|0.0974,8.7453,0.1088|0.097,8.7548,0.1088|0.0967,8.7642,0.1088|0.0963,8.7735,0.1088|0.096,8.7829,0.1088|0.0957,8.7922,0.1088|0.0953,8.8015,0.1088|0.095,8.8107,0.1088|0.0947,8.82,0.1088|0.0943,8.8292,0.1088|0.094,8.8384,0.1088|0.0937,8.8475,0.1088|0.0933,8.8567,0.1088|0.093,8.8658,0.1088|0.0927,8.8748,0.1088|0.0923,8.8839,0.10881|0.092,8.8929,0.10881|0.0917,8.9019,0.10881|0.0913,8.9109,0.10881|0.091,8.9199,0.10881|0.0907,8.9288,0.10882|0.0904,8.9377,0.10882|0.09,8.9466,0.10882|0.0897,8.9555,0.10882|0.0894,8.9643,0.10882|0.0891,8.9731,0.10883|0.0887,8.9819,0.10883|0.0884,8.9907,0.10883|0.0881,8.9995,0.10884|0.0878,9.0082,0.10884|0.0875,9.0169,0.10884|0.0871,9.0256,0.10884|0.0868,9.0342,0.10885|0.0865,9.0429,0.10885|0.0862,9.0515,0.10885|0.0859,9.0601,0.10886|0.0856,9.0687,0.10886|0.0852,9.0772,0.10887|0.0849,9.0858,0.10887|0.0846,9.0943,0.10887|0.0843,9.1028,0.10888|0.084,9.1113,0.10888|0.0837,9.1198,0.10888|0.0834,9.1282,0.10889|0.0831,9.1366,0.10889|0.0827,9.145,0.1089|0.0824,9.1534,0.1089|0.0821,9.1618,0.1089|0.0818,9.1701,0.10891|0.0815,9.1785,0.10891|0.0812,9.1868,0.10892|0.0809,9.1951,0.10892|0.0806,9.2034,0.10893|0.0803,9.2117,0.10893|0.08,9.2199,0.10894|0.0797,9.2282,0.10894|0.0794,9.2364,0.10894|0.0791,9.2446,0.10895|0.0788,9.2528,0.10895|0.0785,9.261,0.10896|0.0782,9.2691,0.10896|0.0779,9.2773,0.10897|0.0776,9.2854,0.10897|0.0773,9.2935,0.10898|0.077,9.3016,0.10898|0.0767,9.3097,0.10899|0.0764,9.3178,0.10899|0.0761,9.3258,0.109|0.0758,9.3339,0.10901|0.0755,9.3419,0.10901|0.0752,9.3499,0.10902|0.0749,9.3579,0.10902|0.0746,9.3659,0.10903|0.0744,9.3739,0.10903|0.0741,9.3819,0.10904|0.0738,9.3898,0.10904|0.0735,9.3978,0.10905|0.0732,9.4057,0.10905|0.0729,9.4136,0.10906|0.0726,9.4215,0.10907|0.0723,9.4294,0.10907|0.072,9.4373,0.10908|0.0718,9.4452,0.10908|0.0715,9.453,0.10909|0.0712,9.4609,0.1091|0.0709,9.4687,0.1091|0.0706,9.4765,0.10911|0.0703,9.4844,0.10911|0.0701,9.4922,0.10912|0.0698,9.4999,0.10913|0.0695,9.5077,0.10913|0.0692,9.5155,0.10914|0.0689,9.5232,0.10915|0.0686,9.531,0.10915|0.0684,9.5387,0.10916|0.0681,9.5464,0.10916|0.0678,9.5542,0.10917|0.0675,9.5619,0.10918|0.0672,9.5696,0.10918|0.067,9.5772,0.10919|0.0667,9.5849,0.1092|0.0664,9.5926,0.1092|0.0661,9.6002,0.10921|0.0659,9.6079,0.10922|0.0656,9.6155,0.10922|0.0653,9.6231,0.10923|0.065,9.6308,0.10924|0.0648,9.6384,0.10925|0.0645,9.646,0.10925|0.0642,9.6535,0.10926|0.064,9.6611,0.10927|0.0637,9.6687,0.10927|0.0634,9.6763,0.10928|0.0631,9.6838,0.10929|0.0629,9.6914,0.1093|0.0626,9.6989,0.1093|0.0623,9.7064,0.10931|0.0621,9.7139,0.10932|0.0618,9.7214,0.10933|0.0615,9.7289,0.10933|0.0613,9.7364,0.10934|0.061,9.7439,0.10935|0.0607,9.7514,0.10936|0.0605,9.7588,0.10936|0.0602,9.7663,0.10937|0.0599,9.7738,0.10938|0.0597,9.7812,0.10939|0.0594,9.7886,0.10939|0.0591,9.796,0.1094|0.0589,9.8035,0.10941|0.0586,9.8109,0.10942|0.0583,9.8183,0.10943|0.0581,9.8257,0.10943|0.0578,9.833,0.10944|0.0576,9.8404,0.10945|0.0573,9.8478,0.10946|0.057,9.8551,0.10947|0.0568,9.8625,0.10948|0.0565,9.8699,0.10948|0.0563,9.8772,0.10949|0.056,9.8845,0.1095|0.0557,9.8918,0.10951|0.0555,9.8992,0.10952|0.0552,9.9065,0.10953";
+const LEN="49.8842,0.03795|50.0601,0.03785|50.2359,0.03775|50.4118,0.03764|50.5876,0.03754|50.7635,0.03744|50.9393,0.03734|51.1152,0.03723|51.291,0.03713|51.4669,0.03703|51.6427,0.03693|51.8186,0.03682|51.9944,0.03672|52.1702,0.03662|52.3461,0.03652|52.4978,0.03645|52.6488,0.03639|52.799,0.03633|52.9483,0.03627|53.0967,0.03621|53.2441,0.03615|53.3905,0.03609|53.536,0.03603|53.6805,0.03597|53.8239,0.03592|53.9664,0.03586|54.1079,0.03581|54.2485,0.03575|54.3881,0.0357|54.5268,0.03565|54.6645,0.03559|54.8012,0.03554|54.9368,0.03549|55.0714,0.03544|55.2049,0.03539|55.3374,0.03534|55.4688,0.03529|55.5992,0.03524|55.7285,0.0352|55.8568,0.03515|55.9841,0.0351|56.1104,0.03506|56.2357,0.03501|56.3599,0.03496|56.4833,0.03492|56.6056,0.03488|56.7269,0.03483|56.8472,0.03479|56.9666,0.03475|57.0851,0.0347|57.2026,0.03466|57.3192,0.03462|57.4349,0.03458|57.5497,0.03454|57.6637,0.0345|57.7767,0.03446|57.8889,0.03442|58.0003,0.03438|58.1109,0.03434|58.2207,0.03431|58.3299,0.03427|58.4384,0.03423|58.5463,0.0342|58.6536,0.03416|58.7603,0.03412|58.8664,0.03409|58.9718,0.03405|59.0766,0.03402|59.1808,0.03398|59.2843,0.03395|59.3872,0.03392|59.4894,0.03388|59.591,0.03385|59.692,0.03382|59.7923,0.03379|59.892,0.03375|59.991,0.03372|60.0894,0.03369|60.1872,0.03366|60.2843,0.03363|60.3808,0.0336|60.4767,0.03357|60.5719,0.03354|60.6665,0.03351|60.7605,0.03348|60.8539,0.03345|60.9466,0.03342|61.0388,0.0334|61.1303,0.03337|61.2212,0.03334|61.3115,0.03331|61.4013,0.03329|61.4904,0.03326|61.579,0.03323|61.667,0.03321|61.7543,0.03318|61.8411,0.03316|61.9274,0.03313|62.013,0.03311|62.0981,0.03308|62.1826,0.03306|62.2665,0.03303|62.3499,0.03301|62.4327,0.03298|62.5149,0.03296|62.5966,0.03294|62.6778,0.03291|62.7584,0.03289|62.8384,0.03287|62.918,0.03284|62.9969,0.03282|63.0754,0.0328|63.1533,0.03278|63.2307,0.03276|63.3076,0.03273|63.3839,0.03271|63.4598,0.03269|63.5351,0.03267|63.6099,0.03265|63.6842,0.03263|63.758,0.03261|63.8313,0.03259|63.9041,0.03257|63.9765,0.03255|64.0483,0.03253|64.1197,0.03251|64.1906,0.03249|64.261,0.03247|64.331,0.03245|64.4006,0.03243|64.4697,0.03241|64.5383,0.03239|64.6066,0.03238|64.6744,0.03236|64.7418,0.03234|64.8088,0.03232|64.8755,0.0323|64.9417,0.03229|65.0075,0.03227|65.073,0.03225|65.138,0.03223|65.2027,0.03222|65.2671,0.0322|65.331,0.03218|65.3946,0.03217|65.4579,0.03215|65.5208,0.03214|65.5834,0.03212|65.6456,0.0321|65.7075,0.03209|65.769,0.03207|65.8303,0.03206|65.8912,0.03204|65.9518,0.03203|66.0121,0.03201|66.0721,0.032|66.1317,0.03198|66.1911,0.03197|66.2502,0.03196|66.3089,0.03194|66.3674,0.03193|66.4256,0.03191|66.4835,0.0319|66.5412,0.03189|66.5985,0.03187|66.6556,0.03186|66.7125,0.03185|66.7691,0.03183|66.8254,0.03182|66.8815,0.03181|66.9373,0.0318|66.993,0.03179|67.0483,0.03177|67.1035,0.03176|67.1584,0.03175|67.2132,0.03174|67.2677,0.03173|67.3219,0.03171|67.376,0.0317|67.4299,0.03169|67.4836,0.03168|67.5371,0.03167|67.5904,0.03166|67.6435,0.03165|67.6964,0.03164|67.7491,0.03163|67.8017,0.03162|67.8541,0.03161|67.9062,0.0316|67.9583,0.03159|68.0101,0.03158|68.0618,0.03157|68.1133,0.03156|68.1647,0.03155|68.2158,0.03154|68.2669,0.03153|68.3177,0.03152|68.3685,0.03152|68.419,0.03151|68.4695,0.0315|68.5198,0.03149|68.5699,0.03148|68.6199,0.03147|68.6698,0.03147|68.7195,0.03146|68.7691,0.03145|68.8186,0.03144|68.8679,0.03144|68.9171,0.03143|68.9662,0.03142|69.0152,0.03141|69.0641,0.03141|69.1128,0.0314|69.1615,0.03139|69.21,0.03139|69.2584,0.03138|69.3067,0.03137|69.3549,0.03137|69.4031,0.03136|69.4511,0.03136|69.499,0.03135|69.5468,0.03134|69.5945,0.03134|69.6421,0.03133|69.6896,0.03133|69.737,0.03132|69.7844,0.03132|69.8316,0.03131|69.8787,0.03131|69.9258,0.0313|69.9728,0.0313|70.0197,0.03129|70.0665,0.03129|70.1132,0.03128|70.1599,0.03128|70.2064,0.03127|70.2529,0.03127|70.2994,0.03126|70.3457,0.03126|70.392,0.03126|70.4382,0.03125|70.4843,0.03125|70.5304,0.03125|70.5764,0.03124|70.6224,0.03124|70.6683,0.03123|70.7141,0.03123|70.7598,0.03123|70.8055,0.03122|70.8511,0.03122|70.8967,0.03122|70.9422,0.03122|70.9876,0.03121|71.033,0.03121|71.0783,0.03121|71.1235,0.03121|71.1687,0.0312|71.2138,0.0312|71.2589,0.0312|71.3039,0.0312|71.3488,0.03119|71.3937,0.03119|71.4385,0.03119|71.4832,0.03119|71.5279,0.03119|71.5725,0.03118|71.6171,0.03118|71.6616,0.03118|71.706,0.03118|71.7504,0.03118|71.7947,0.03118|71.839,0.03118|71.8832,0.03118|71.9273,0.03117|71.9714,0.03117|72.0154,0.03117|72.0594,0.03117|72.1033,0.03117|72.1472,0.03117|72.1909,0.03117|72.2347,0.03117|72.2783,0.03117|72.3219,0.03117|72.3655,0.03117|72.4089,0.03117|72.4523,0.03117|72.4957,0.03117|72.539,0.03117|72.5822,0.03117|72.6253,0.03117|72.6684,0.03117|72.7115,0.03117|72.7544,0.03117|72.7974,0.03117|72.8402,0.03117|72.883,0.03117|72.9257,0.03117|72.9684,0.03117|73.011,0.03117|73.0535,0.03118|73.096,0.03118|73.1384,0.03118|73.1808,0.03118|73.2231,0.03118|73.2653,0.03118|73.3075,0.03118|73.3497,0.03118|73.3917,0.03119|73.4337,0.03119|73.4757,0.03119|73.5176,0.03119|73.5594,0.03119|73.6012,0.03119|73.6429,0.0312|73.6845,0.0312|73.7261,0.0312|73.7677,0.0312|73.8091,0.0312|73.8506,0.03121|73.8919,0.03121|73.9333,0.03121|73.9745,0.03121|74.0157,0.03122|74.0569,0.03122|74.0979,0.03122|74.139,0.03122|74.18,0.03123|74.2209,0.03123|74.2618,0.03123|74.3026,0.03124|74.3433,0.03124|74.3841,0.03124|74.4247,0.03124|74.4653,0.03125|74.5059,0.03125|74.5464,0.03125|74.5868,0.03126|74.6272,0.03126|74.6676,0.03126|74.7079,0.03127|74.7481,0.03127|74.7883,0.03127|74.8285,0.03128|74.8686,0.03128|74.9086,0.03128|74.9486,0.03129|74.9886,0.03129|75.0285,0.0313|75.0683,0.0313|75.1081,0.0313|75.1479,0.03131|75.1876,0.03131|75.2273,0.03132|75.2669,0.03132|75.3065,0.03132|75.346,0.03133|75.3855,0.03133|75.425,0.03134|75.4644,0.03134|75.5037,0.03135|75.5431,0.03135|75.5824,0.03136|75.6216,0.03136|75.6608,0.03136|75.6999,0.03137|75.7391,0.03137|75.7781,0.03138|75.8172,0.03138|75.8562,0.03139|75.8951,0.03139|75.934,0.0314|75.9729,0.0314|76.0117,0.03141|76.0505,0.03141|76.0892,0.03142|76.1279,0.03142|76.1665,0.03143|76.2051,0.03143|76.2437,0.03144|76.2822,0.03144|76.3207,0.03145|76.3591,0.03146|76.3975,0.03146|76.4358,0.03147|76.4741,0.03147|76.5124,0.03148|76.5506,0.03148|76.5888,0.03149|76.6269,0.03149|76.665,0.0315|76.703,0.03151|76.741,0.03151|76.779,0.03152|76.8169,0.03152|76.8548,0.03153|76.8926,0.03154|76.9304,0.03154|76.9682,0.03155|77.0059,0.03155|77.0435,0.03156|77.0812,0.03157";
+const HC="34.4618,0.03686|34.562,0.03656|34.6622,0.03625|34.7625,0.03595|34.8627,0.03564|34.9629,0.03533|35.0631,0.03503|35.1634,0.03472|35.2636,0.03441|35.3638,0.03411|35.464,0.0338|35.5643,0.0335|35.6645,0.03319|35.7647,0.03288|35.8649,0.03258|35.9652,0.03248|36.0632,0.03239|36.159,0.0323|36.2526,0.03221|36.3441,0.03213|36.4338,0.03205|36.5216,0.03197|36.6078,0.03189|36.6922,0.03182|36.7751,0.03175|36.8566,0.03168|36.9366,0.03161|37.0152,0.03154|37.0926,0.03148|37.1687,0.03141|37.2435,0.03135|37.3172,0.03129|37.3898,0.03123|37.4612,0.03118|37.5316,0.03112|37.601,0.03107|37.6694,0.03101|37.7368,0.03096|37.8034,0.03091|37.869,0.03086|37.9338,0.03081|37.9978,0.03076|38.0609,0.03072|38.1233,0.03067|38.185,0.03062|38.2459,0.03058|38.3061,0.03054|38.3655,0.03049|38.4243,0.03045|38.4824,0.03041|38.5399,0.03037|38.5968,0.03033|38.653,0.03029|38.7087,0.03025|38.7638,0.03021|38.8183,0.03018|38.8724,0.03014|38.9258,0.0301|38.9788,0.03007|39.0313,0.03003|39.0834,0.03|39.1349,0.02997|39.1861,0.02993|39.2368,0.0299|39.2871,0.02987|39.3369,0.02984|39.3863,0.02981|39.4353,0.02978|39.4838,0.02975|39.532,0.02972|39.5797,0.02969|39.6271,0.02966|39.674,0.02963|39.7206,0.02961|39.7668,0.02958|39.8127,0.02955|39.8581,0.02953|39.9033,0.0295|39.948,0.02948|39.9924,0.02945|40.0365,0.02943|40.0803,0.0294|40.1237,0.02938|40.1668,0.02936|40.2096,0.02933|40.2521,0.02931|40.2943,0.02929|40.3362,0.02927|40.3778,0.02925|40.4191,0.02922|40.4601,0.0292|40.5008,0.02918|40.5413,0.02916|40.5815,0.02914|40.6214,0.02912|40.6611,0.0291|40.7005,0.02908|40.7396,0.02907|40.7785,0.02905|40.8172,0.02903|40.8555,0.02901|40.8936,0.02899|40.9315,0.02898|40.9691,0.02896|41.0065,0.02894|41.0436,0.02893|41.0805,0.02891|41.1172,0.02889|41.1536,0.02888|41.1898,0.02886|41.2257,0.02885|41.2615,0.02883|41.297,0.02882|41.3323,0.0288|41.3673,0.02879|41.4022,0.02877|41.4368,0.02876|41.4712,0.02875|41.5054,0.02873|41.5394,0.02872|41.5731,0.02871|41.6067,0.02869|41.6401,0.02868|41.6732,0.02867|41.7062,0.02865|41.7389,0.02864|41.7715,0.02863|41.8038,0.02862|41.836,0.02861|41.868,0.02859|41.8997,0.02858|41.9313,0.02857|41.9627,0.02856|41.9939,0.02855|42.0249,0.02854|42.0557,0.02853|42.0864,0.02852|42.1168,0.02851|42.1471,0.0285|42.1772,0.02849|42.2071,0.02848|42.2368,0.02847|42.2664,0.02846|42.2957,0.02845|42.3249,0.02844|42.354,0.02843|42.3828,0.02842|42.4115,0.02841|42.44,0.0284|42.4684,0.02839|42.4965,0.02839|42.5246,0.02838|42.5524,0.02837|42.5801,0.02836|42.6076,0.02835|42.6349,0.02835|42.6621,0.02834|42.6892,0.02833|42.716,0.02832|42.7427,0.02832|42.7693,0.02831|42.7957,0.0283|42.8219,0.02829|42.848,0.02829|42.874,0.02828|42.8997,0.02827|42.9254,0.02827|42.9509,0.02826|42.9762,0.02825|43.0014,0.02825|43.0264,0.02824|43.0513,0.02823|43.0761,0.02823|43.1007,0.02822|43.1252,0.02822|43.1495,0.02821|43.1737,0.0282|43.1978,0.0282|43.2217,0.02819|43.2455,0.02819|43.2691,0.02818|43.2927,0.02818|43.316,0.02817|43.3393,0.02817|43.3624,0.02816|43.3854,0.02816|43.4083,0.02815|43.431,0.02815|43.4536,0.02814|43.4761,0.02814|43.4984,0.02813|43.5206,0.02813|43.5427,0.02812|43.5647,0.02812|43.5865,0.02811|43.6082,0.02811|43.6298,0.0281|43.6513,0.0281|43.6727,0.0281|43.6939,0.02809|43.715,0.02809|43.736,0.02808|43.7569,0.02808|43.7777,0.02808|43.7983,0.02807|43.8188,0.02807|43.8393,0.02807|43.8596,0.02806|43.8798,0.02806|43.8998,0.02806|43.9198,0.02805|43.9397,0.02805|43.9594,0.02805|43.9791,0.02804|43.9986,0.02804|44.0181,0.02804|44.0374,0.02803|44.0566,0.02803|44.0757,0.02803|44.0947,0.02802|44.1136,0.02802|44.1325,0.02802|44.1512,0.02801|44.1698,0.02801|44.1883,0.02801|44.2067,0.02801|44.225,0.028|44.2432,0.028|44.2613,0.028|44.2793,0.028|44.2972,0.02799|44.315,0.02799|44.3328,0.02799|44.3504,0.02799|44.3679,0.02798|44.3854,0.02798|44.4027,0.02798|44.42,0.02798|44.4372,0.02798|44.4543,0.02797|44.4713,0.02797|44.4882,0.02797|44.505,0.02797|44.5217,0.02797|44.5384,0.02796|44.5549,0.02796|44.5714,0.02796|44.5878,0.02796|44.6041,0.02796|44.6203,0.02795|44.6365,0.02795|44.6525,0.02795|44.6685,0.02795|44.6844,0.02795|44.7002,0.02795|44.716,0.02794|44.7316,0.02794|44.7472,0.02794|44.7627,0.02794|44.7781,0.02794|44.7935,0.02794|44.8088,0.02794|44.824,0.02793|44.8391,0.02793|44.8542,0.02793|44.8691,0.02793|44.884,0.02793|44.8989,0.02793|44.9136,0.02793|44.9283,0.02793|44.9429,0.02792|44.9575,0.02792|44.972,0.02792|44.9864,0.02792|45.0007,0.02792|45.015,0.02792|45.0292,0.02792|45.0433,0.02792|45.0573,0.02792|45.0713,0.02791|45.0853,0.02791|45.0991,0.02791|45.1129,0.02791|45.1267,0.02791|45.1403,0.02791|45.1539,0.02791|45.1674,0.02791|45.1809,0.02791|45.1943,0.02791|45.2077,0.02791|45.2209,0.02791|45.2341,0.0279|45.2473,0.0279|45.2604,0.0279|45.2734,0.0279|45.2864,0.0279|45.2993,0.0279|45.3121,0.0279|45.3249,0.0279|45.3377,0.0279|45.3503,0.0279|45.3629,0.0279|45.3755,0.0279|45.388,0.0279|45.4004,0.0279|45.4128,0.0279|45.4251,0.0279|45.4374,0.02789|45.4496,0.02789|45.4618,0.02789|45.4739,0.02789|45.4859,0.02789|45.4979,0.02789|45.5098,0.02789|45.5217,0.02789|45.5336,0.02789|45.5453,0.02789|45.5571,0.02789|45.5687,0.02789|45.5803,0.02789|45.5919,0.02789|45.6034,0.02789|45.6149,0.02789|45.6263,0.02789|45.6376,0.02789|45.6489,0.02789|45.6602,0.02789|45.6714,0.02789|45.6826,0.02789|45.6937,0.02789|45.7047,0.02789|45.7158,0.02789|45.7267,0.02789|45.7376,0.02789|45.7485,0.02789|45.7593,0.02789|45.7701,0.02789|45.7808,0.02789|45.7915,0.02789|45.8022,0.02789|45.8128,0.02789|45.8233,0.02788|45.8338,0.02788|45.8443,0.02788|45.8547,0.02788|45.8651,0.02788|45.8754,0.02788|45.8857,0.02788|45.8959,0.02788|45.9061,0.02788|45.9163,0.02788|45.9264,0.02788|45.9364,0.02788|45.9465,0.02788|45.9565,0.02788|45.9664,0.02788|45.9763,0.02788|45.9862,0.02788|45.996,0.02788|46.0058,0.02788|46.0155,0.02788|46.0252,0.02788|46.0349,0.02789|46.0445,0.02789|46.0541,0.02789|46.0637,0.02789|46.0732,0.02789|46.0827,0.02789|46.0921,0.02789|46.1015,0.02789|46.1109,0.02789|46.1202,0.02789|46.1295,0.02789|46.1387,0.02789|46.148,0.02789|46.1572,0.02789|46.1663,0.02789|46.1754,0.02789|46.1845,0.02789|46.1935,0.02789|46.2025,0.02789|46.2115,0.02789|46.2204,0.02789|46.2294,0.02789|46.2382,0.02789|46.2471,0.02789|46.2559,0.02789|46.2646,0.02789|46.2734,0.02789|46.2821,0.02789|46.2908,0.02789|46.2994,0.02789|46.308,0.02789|46.3166,0.02789|46.3251,0.02789|46.3337,0.02789|46.3421,0.02789|46.3506,0.02789|46.359,0.02789|46.3674,0.02789|46.3758,0.02789";
+
+// ---------- constants ----------
+let CFG=null;try{CFG=JSON.parse(localStorage.getItem('bt-cfg'))}catch(e){}
+{const f=document.getElementById('sForm');
+ const show=()=>{const on=!CFG||location.hash==='#setup';document.getElementById('v-setup').hidden=!on;for(const id of ['mainWrap','fab'])document.getElementById(id).hidden=on;document.querySelector('nav.tabs').hidden=on;document.querySelector('header.top').hidden=!CFG;
+   if(on&&CFG){const oz=CFG.bw/28.3495;document.getElementById('sBirth').value=CFG.birth;document.getElementById('sLb').value=Math.floor(oz/16);document.getElementById('sOz').value=(oz-16*Math.floor(oz/16)).toFixed(1);document.getElementById('sLen').value=CFG.bl?(CFG.bl/2.54).toFixed(1):'';document.getElementById('sGa').value=CFG.ga||'';document.getElementById('sFeed').value=CFG.feeding||'exclusively breastfed';document.getElementById('sCancel').hidden=false}};
+ show();addEventListener('hashchange',show);
+ document.getElementById('sCancel').onclick=()=>{location.hash='#export'};
+ f.onsubmit=e=>{e.preventDefault();const lb=+document.getElementById('sLb').value,oz=+document.getElementById('sOz').value||0,len=+document.getElementById('sLen').value;
+   const c={birth:document.getElementById('sBirth').value,bw:Math.round((lb*16+oz)*28.3495),bl:len?+(len*2.54).toFixed(1):null,ga:document.getElementById('sGa').value.trim(),feeding:document.getElementById('sFeed').value,set:new Date().toISOString()};
+   try{localStorage.setItem('bt-cfg',JSON.stringify(c))}catch(err){alert('This browser is blocking storage.');return}
+   location.hash='#week';location.reload()}}
+if(CFG){
+const [by,bm,bd]=CFG.birth.split('-').map(Number);
+const BIRTH=new Date(by,bm-1,bd), BW=CFG.bw, BL=CFG.bl, DAY=864e5;
+const P=s=>s.split('|').map(r=>r.split(',').map(Number));
+const T={weight:P(WEI).map(a=>a),length:P(LEN).map(a=>[1,a[0],a[1]]),head:P(HC).map(a=>[1,a[0],a[1]])};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayOf=d=>Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-BIRTH)/DAY);
+const addD=n=>{const d=new Date(BIRTH);d.setDate(d.getDate()+n);return d};
+const addM=m=>new Date(by,bm-1+m,bd);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fd=d=>MON[d.getMonth()]+' '+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?', '+d.getFullYear():'');
+const fdy=d=>MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+const lbOz=g=>{let oz=g/28.3495,lb=Math.floor(oz/16);oz=Math.round(oz-lb*16);if(oz===16){lb++;oz=0}return lb+' lb '+oz+' oz'};
+const D=n=>fd(addD(n)),DM=m=>fd(addM(m)),Dm=x=>fd(addD(Math.round(x*30.4375))),MY=x=>{const d=addD(Math.round(x*30.4375));return MON[d.getMonth()]+' '+d.getFullYear()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const todayDay=()=>dayOf(new Date());
+
+// ---------- WHO LMS ----------
+function lms(kind,day){const t=T[kind];const d=Math.max(0,Math.min(t.length-1,day));const i=Math.floor(d),f=d-i,a=t[i],b=t[Math.min(i+1,t.length-1)];return a.map((v,k)=>v+(b[k]-v)*f)}
+function zOf(kind,day,y){const[L,M,S]=lms(kind,day);const zf=v=>L===0?Math.log(v/M)/S:(Math.pow(v/M,L)-1)/(L*S);let z=zf(y);
+  if(kind==='weight'&&Math.abs(z)>3){const at=k=>M*Math.pow(1+L*S*k,1/L);if(z>3){const s3=at(3),d=s3-at(2);z=3+(y-s3)/d}else{const s3=at(-3),d=at(-2)-s3;z=-3+(y-s3)/d}}return z}
+function valAt(kind,day,z){const[L,M,S]=lms(kind,day);return M*Math.pow(1+L*S*z,1/L)}
+function Phi(z){const t=1/(1+.3275911*Math.abs(z)/Math.SQRT2),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-z*z/2);return .5*(1+Math.sign(z)*e)}
+const pctTxt=z=>{const p=Phi(z)*100;return p<1?'<1st':p>99?'>99th':ord(Math.round(p))};
+function ord(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+const unit=(k,v)=>k==='weight'?lbOz(v)+' ('+(v/1000).toFixed(2)+' kg)':(v/2.54).toFixed(1)+' in ('+v.toFixed(1)+' cm)';
+
+// ---------- content ----------
+const CPS=[{m:2,label:'2 months'},{m:4,label:'4 months'},{m:6,label:'6 months'},{m:9,label:'9 months'},{m:12,label:'12 months'}].map(c=>({...c,date:addM(c.m),day:dayOf(addM(c.m))}));
+const MS={2:{Social:['Calms down when spoken to or picked up','Looks at your face','Seems happy to see you when you walk up','Smiles when you talk to or smile at him'],Language:['Makes sounds other than crying','Reacts to loud sounds'],Cognitive:['Watches you as you move','Looks at a toy for several seconds'],Movement:['Holds head up when on tummy','Moves both arms and both legs','Opens hands briefly']},
+4:{Social:['Smiles on his own to get your attention','Chuckles when you try to make him laugh','Looks at you, moves, or makes sounds to get or keep your attention'],Language:['Makes sounds like "oooo", "aahh" (cooing)','Makes sounds back when you talk to him','Turns head toward the sound of your voice'],Cognitive:['If hungry, opens mouth when he sees breast or bottle','Looks at his hands with interest'],Movement:['Holds head steady without support when you are holding him','Holds a toy when you put it in his hand','Uses his arm to swing at toys','Brings hands to mouth','Pushes up onto elbows/forearms when on tummy']},
+6:{Social:['Knows familiar people','Likes to look at himself in a mirror','Laughs'],Language:['Takes turns making sounds with you','Blows "raspberries"','Makes squealing noises'],Cognitive:['Puts things in his mouth to explore them','Reaches to grab a toy he wants','Closes lips to show he doesn\'t want more food'],Movement:['Rolls from tummy to back','Pushes up with straight arms when on tummy','Leans on his hands to support himself when sitting']},
+9:{Social:['Is shy, clingy, or fearful around strangers','Shows several facial expressions (happy, sad, angry, surprised)','Looks when you call his name','Reacts when you leave','Smiles or laughs when you play peek-a-boo'],Language:['Makes a lot of different sounds like "mamamama" and "babababa"','Lifts arms up to be picked up'],Cognitive:['Looks for objects when dropped out of sight','Bangs two things together'],Movement:['Gets to a sitting position by himself','Moves things from one hand to the other','Uses fingers to "rake" food towards himself','Sits without support']},
+12:{Social:['Plays games with you, like pat-a-cake'],Language:['Waves "bye-bye"','Calls a parent "mama" or "dada" or another special name','Understands "no" (pauses or stops when you say it)'],Cognitive:['Puts something in a container, like a block in a cup','Looks for things he sees you hide'],Movement:['Pulls up to stand','Walks, holding on to furniture','Drinks from a cup without a lid, as you hold it','Picks things up between thumb and pointer finger']}};
+const MSI={};for(const m in MS){let i=0;for(const dom in MS[m])for(const t of MS[m][dom])MSI['m'+m+'-'+(++i)]={m:+m,dom,t}}
+
+// weeks 0-13: [basis, development, feeding & sleep, care & watch]
+const WK=[
+['Anchor','Newborn reflexes: rooting, sucking, grasp, startle (Moro), stepping. Focuses best 8 to 12 inches away and prefers faces and high contrast. Head needs full support.','8 to 12 or more feeds in 24 hours, every 1 to 3 hours. Diapers: about as many wet and dirty as his day of life through day 3, then 6 or more wet. Stools turn mustard-yellow by about day 4 to 5. Vitamin D 400 IU a day for breastfed babies.','Weight loss usually bottoms out on day 3 to 4. A loss over 10% needs evaluation. First visit at 3 to 5 days ('+D(3)+' to '+D(5)+').'],
+['Anchor (feeding); Interp.','Jerky movements and fisted hands. Turns head side to side on his tummy.','About 6 or more wet diapers and several yellow stools a day. Cluster feeding is normal.','Keep the cord stump dry. Newborn rashes such as erythema toxicum and milia come and go.'],
+['Anchor','Sees light and dark patterns as his pupils widen (about 2 weeks).','Cluster feeding is common.','Should be back to birth weight by about day 14 ('+D(14)+'). Baby acne at 2 to 3 weeks is harmless.'],
+['Anchor (weight); Interp.','Social expressiveness rises after about 3 weeks.','Fussy crying can start building at 2 to 3 weeks.','Not back to birth weight by day 21 ('+D(21)+') means the pediatrician should assess him.'],
+['Anchor','Briefly focuses on faces. May turn toward familiar voices.','Feeds still about 8 to 12 times a day.','1-month visit around '+DM(1)+': weight check, hearing screen result, and a check-in on how you are doing.'],
+['Anchor (crying)','Fussier. Crying is heading toward its peak.','Crying peaks around weeks 5 to 6, about 2 hours a day on average across studies.','Never shake a baby. It is OK to put him down somewhere safe and step away for a few minutes.'],
+['Interp.','First social smiles commonly appear at weeks 6 to 8.','Crying still near its peak.','If you have no social smile yet, that is common at this age. The CDC item is due by 2 months.'],
+['Interp.','Smiles more often. Coos may start.','',''],
+['Anchor (2-month list)','Smiles at you, looks at faces, holds head up on tummy, makes sounds other than crying, watches you move.','Crying usually drops after 8 to 9 weeks.','2-month checkpoint '+DM(2)+'. Pale stool alert is time-critical through about '+D(60)+'.'],
+['Anchor','Follows a moving object with his eyes (about 2 months).','','2-month visit around '+DM(2)+'. Ask your pediatrician what is due.'],
+['Interp.','Tracking improves. Cooing grows toward the 4-month list.','',''],
+['Interp.','Looks at his hands. Back-and-forth sounds with you.','',''],
+['Anchor (vision)','Eyes should work together by about 3 months. Bats at objects.','','The under-3-months fever rule applies through about '+D(90)+' (day 90).'],
+['Anchor (growth); Interp.','Heading toward 4-month items: chuckles, pushes up on forearms.','Weight gain slows to about 24 to 27 g (about 1 oz) a day at the WHO median.','Crying usually eases by 3 to 4 months. Stop swaddling once he tries to roll.']];
+// month in progress 3..12
+const MO={3:['Eyes work together. Bats and swipes at toys. Heading toward the 4-month list: chuckles, coos back, holds head steady, pushes up on forearms.','Gain slows to about 1 oz a day at the WHO median. Breastfed babies gain more slowly than formula-fed ones after 3 months; that is expected.','Stop swaddling at the first sign of rolling. Colic usually eases by 3 to 4 months.'],
+4:['4-month items: smiles to get attention, chuckles, coos back, turns to your voice, holds head steady, hands to mouth. The WHO window for sitting alone opens '+Dm(3.8)+' and runs to '+Dm(9.2)+'.','Total sleep of 12 to 16 hours in 24, including naps, is the guideline from 4 months. AAP recommends iron for breastfed babies from 4 months: ask your pediatrician.','4-month visit around '+DM(4)+'. Spit-up often peaks around now. No solids before 4 months.'],
+5:['Laughs, rolls tummy to back, reaches and mouths. Depth perception improves. WHO window for crawling opens '+Dm(5.2)+' (some babies never crawl, and that is normal).','Not solids yet: watch for readiness signs (good head control, sits with support, opens mouth for food, swallows rather than pushes out).','No ibuprofen under 6 months unless a doctor says so.'],
+6:['6-month items: knows familiar people, laughs, blows raspberries, squeals, reaches for toys, rolls tummy to back, sits leaning on hands.','Solids at about 6 months when ready, with common allergens (peanut, egg, dairy, wheat, soy, sesame, fish) introduced early, not delayed. Up to 8 oz of water a day once solids start. Sleep training studies only cover 6 months and older.','6-month visit around '+DM(6)+'. Room-sharing minimum (6 months) ends. First tooth window opens (6 to 10 months).'],
+7:['Babbling builds. WHO window for standing alone opens '+Dm(6.9)+'.','Nap changes vary widely; no reliable schedule exists.','Keep offering allergens regularly once introduced.'],
+8:['Stranger wariness often starts (8 to 10 months). Raking grasp, passes toys hand to hand. WHO window for walking alone opens '+Dm(8.2)+' and runs to '+MY(17.6)+'.','','Baby-proof for crawling, scooting or rolling, whichever he chooses.'],
+9:['9-month items: shy with strangers, responds to his name, says "mamama/bababa", lifts arms to be picked up, looks for dropped things, sits without support.','','9-month visit around '+DM(9)+' usually includes a formal developmental screening (such as ASQ-3).'],
+10:['Pincer grasp of small things (about 10 months). Pulls to stand. Cruises along furniture.','','Small objects are now a choking risk.'],
+11:['Waves, understands "no", looks for a toy you hide.','',''],
+12:['12-month items: waves bye-bye, says "mama/dada" for a parent, pat-a-cake, pulls to stand, cruises, pincer grasp, drinks from an open cup you hold. Walking alone is not required yet (normal range runs to 17.6 months).','Whole cow\'s milk and honey become OK after 12 months. Juice is optional, 4 oz or less.','12-month visit around '+fdy(addM(12))+'. Set up a dentist by the first birthday.']};
+const VISITS=[[3,'3-5 day visit'],[dayOf(addM(1)),'1-month visit'],[dayOf(addM(2)),'2-month visit'],[dayOf(addM(4)),'4-month visit'],[dayOf(addM(6)),'6-month visit'],[dayOf(addM(9)),'9-month visit'],[dayOf(addM(12)),'12-month visit']];
+// time-window reminders [from,to,level,text]
+const WIN=[
+[0,21,'warn','Weight: a loss over 10% of birth weight (below '+lbOz(BW*.9)+', '+Math.round(BW*.9).toLocaleString()+' g) needs evaluation. Back to birth weight by about '+D(14)+'; not back by '+D(21)+' means a check.'],
+[0,89,'warn','Fever: a rectal temperature of 100.4°F (38°C) or higher before 3 months means calling the pediatrician now, even if he seems fine. Applies through '+D(89)+'.'],
+[0,60,'warn','Stool color: white, pale gray or clay-colored stool means calling the same day. Red stool too. This check matters most before about '+D(60)+'.'],
+[0,365,'','Vitamin D 400 IU a day, since he is breastfed.'],
+[28,63,'info','Crying peak window (weeks 4 to 9). Average fussing peaks near 2 hours a day around weeks 5 to 6 and drops after 8 to 9 weeks.'],
+[0,182,'','Safe sleep: on his back, flat firm surface, only a fitted sheet, room-share without bed-sharing for at least 6 months (to '+DM(6)+'). No weighted or inclined products. Don\'t overbundle or use a hat indoors.'],
+[56,150,'info','Stop swaddling at the first sign he is trying to roll (usually 3 to 4 months).'],
+[0,[9,10,11,0,1,2].includes(BIRTH.getMonth())?240:-1,'','Born in RSV and flu season: ask your pediatrician what protection he has, and keep sick visitors away.'],
+[150,200,'info','Solids: about 6 months when ready, never before 4 months. Introduce common allergens early.']];
+
+// ---------- state & storage ----------
+const LS='bt-v1';
+let S={notes:[],measures:[],miles:{},meta:{}};
+try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.notes)S=Object.assign(S,c)}catch(e){}
+let unsynced=[];try{unsynced=JSON.parse(localStorage.getItem(LS+'-q'))||[]}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LS+'-q',JSON.stringify(unsynced))}catch(e){}};
+const db=null;let dbState='device';
+const COLS={notes:'notes',measures:'measures',miles:'milestones'};
+function applyLocal(col,id,obj){if(col==='miles'){if(obj)S.miles[id]=obj;else delete S.miles[id]}else{const a=S[col],i=a.findIndex(x=>x.id===id);if(obj){if(i>=0)a[i]=obj;else a.push(obj)}else if(i>=0)a.splice(i,1)}saveLocal();render()}
+async function put(col,id,obj){applyLocal(col,id,obj)}
+function setBanner(t){document.getElementById('syncBanner').textContent=t}
+async function connect(){dbState='device';
+  try{localStorage.setItem('bt-t','1')}catch(e){dbState='error';setBanner('This browser is blocking storage, so nothing can be saved. Turn off private browsing.')}
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const le=S.meta&&S.meta.lastExport,age=le?(Date.now()-new Date(le).getTime())/DAY:null;
+  if(dbState!=='error'&&(S.notes.length||S.measures.length)&&(age===null||age>7))setBanner('Time for the weekly export. It is also your backup: everything lives only on this phone.');
+  render()}
+// ---------- routing ----------
+const VIEWS=['week','growth','log','flags','export'];
+let viewWeek=Math.max(0,Math.floor(todayDay()/7));
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'week';
+  for(const x of VIEWS)document.getElementById('v-'+x).hidden=x!==v;
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  render()}
+addEventListener('hashchange',()=>{if(location.hash!=='#setup'){route();scrollTo(0,0)}});
+
+// ---------- header ----------
+function renderHeader(){const now=new Date(),d=todayDay();
+  document.getElementById('today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  const w=Math.floor(d/7),r=d-w*7;
+  document.getElementById('ageTitle').textContent=d<0?'Before birth':'Week '+w+', day '+r;
+  const mo=monthsOld(now);
+  document.getElementById('ageSub').textContent=d+' days old'+(mo>=1?' · '+mo+(mo===1?' month':' months'):'')+' · born '+fdy(BIRTH)+(CFG.ga?' at '+CFG.ga:'');
+  const pct=x=>Math.max(0,Math.min(100,x/365*100));
+  const vs=viewWeek*7,ve=Math.min(365,vs+7);
+  document.getElementById('track').innerHTML='<div class="rail"></div><div class="fill" style="width:'+pct(d)+'%"></div>'
+   +'<div class="view" style="left:'+pct(vs)+'%;width:'+Math.max(1.5,pct(ve)-pct(vs))+'%"></div>'
+   +'<svg class="fl" viewBox="0 0 22 18" aria-hidden="true"><path d="M20 9l-6-7M20 9l-6 7M13 9l-6-7M13 9l-6 7M6 9l-5-7M6 9l-5 7" stroke="var(--coral)" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>'+CPS.map(c=>'<div class="cp'+(c.m===12?' goal':d>=c.day?' done':'')+'" style="left:'+pct(c.day)+'%"></div><div class="cpl" style="left:'+Math.min(96,pct(c.day))+'%;'+(c.m===12?'top:36px':'')+'">'+(c.m===12?'1 yr':c.m+'m')+'</div>').join('')
+   +'<div class="you" style="left:'+pct(d)+'%" title="Today: arrow in flight"></div>'}
+function monthsOld(dt){let m=0;while(m<36&&addM(m+1)<=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()))m++;return m}
+
+// ---------- week view ----------
+let cpSel=null;
+function nextCp(day){return CPS.find(c=>c.day>=day)||CPS[CPS.length-1]}
+function renderWeek(){
+  const ws=viewWeek*7,we=ws+6,cp=cpSel||nextCp(ws),td=todayDay();
+  document.getElementById('wRange').textContent='Week '+viewWeek+': '+fd(addD(ws))+' to '+fd(addD(we));
+  document.getElementById('prevW').disabled=viewWeek<=0;document.getElementById('nextW').disabled=viewWeek>=52;
+  const items=Object.keys(MSI).filter(k=>MSI[k].m===cp.m),seen=items.filter(k=>S.miles[k]).length,frac=items.length?seen/items.length:0;
+  const C=2*Math.PI*50;
+  document.getElementById('ring').innerHTML='<circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="12"/>'+(frac?'<circle cx="60" cy="60" r="50" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="\'+(C*frac)+\' \'+C+\'" transform="rotate(-90 60 60)"/>':'')+'<text x="60" y="58" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="28" fill="var(--ink)">'+seen+'/'+items.length+'</text><text x="60" y="80" text-anchor="middle" font-size="13" fill="var(--mute)">seen</text>';
+  const left=cp.day-td;
+  document.getElementById('cpTitle').textContent='Working toward '+cp.label;
+  document.getElementById('cpSub').textContent='Checkpoint '+fdy(cp.date)+' · '+(left>0?left+' days to go':left===0?'today':'passed '+(-left)+' days ago')+'. Progress, not a test.';
+  document.getElementById('cpChips').innerHTML=CPS.map(c=>'<button class="chip" data-cp="'+c.m+'" aria-pressed="'+(c.m===cp.m)+'">'+c.label+'</button>').join('');
+  const miss=items.length-seen;
+  document.getElementById('cpPast').innerHTML=td>=cp.day&&miss>0?'<div class="note info">'+miss+' item'+(miss>1?'s':'')+' not ticked yet. Worth mentioning at the '+cp.label+' visit: missing an item is a reason to ask about developmental screening, not a diagnosis. About 1 in 4 typical babies is still working on any given item.</div>':td>=cp.day&&items.length?'<div class="note">All '+cp.label+' items seen.</div>':'';
+  let h='',dom='';
+  for(const k of items){const it=MSI[k];if(it.dom!==dom){dom=it.dom;h+=(h?'</ul>':'')+'<p class="dom">'+esc(dom)+'</p><ul class="ms">'}
+    const s=S.miles[k];
+    h+='<li><input type="checkbox" id="c-'+k+'" data-ms="'+k+'"'+(s?' checked':'')+'><label for="c-'+k+'" style="font-weight:400;font-size:16px">'+esc(it.t)+(s?'<span class="seen">First seen <input type="date" data-msd="'+k+'" value="'+esc(s.seen)+'" aria-label="Date first seen"></span>':'')+'</label></li>'}
+  document.getElementById('msList').innerHTML=h+'</ul>';
+  // week content
+  let basis,dev,feed,care;
+  if(viewWeek<=13)[basis,dev,feed,care]=WK[viewWeek];
+  else{const inW=CPS.find(c=>c.day>=ws&&c.day<=we),m=inW?inW.m:Math.min(12,monthsOld(addD(ws)));[dev,feed,care]=MO[Math.max(3,m)];basis=inW?'Anchor (checkpoint week)':'Interp.'}
+  const mid=ws+3,med=valAt('weight',mid,0),lo=valAt('weight',mid,-1.881),hi=valAt('weight',mid,1.881);
+  const vis=VISITS.filter(v=>v[0]>=ws-2&&v[0]<=we+2);
+  document.getElementById('wkHead').innerHTML='Week '+viewWeek+' <span class="badge'+(basis.startsWith('Anchor')?' anchor':'')+'">'+esc(basis.startsWith('Anchor')?'Evidence anchor':'Between checkpoints')+'</span>';
+  document.getElementById('wkBody').innerHTML='<div class="card"><dl>'
+   +'<dt>Development</dt><dd>'+esc(dev)+'</dd>'
+   +(feed?'<dt>Feeding and sleep</dt><dd>'+esc(feed)+'</dd>':'')
+   +(care?'<dt>Care and visits</dt><dd>'+esc(care)+'</dd>':'')
+   +(vis.length?'<dt>Visit</dt><dd>'+vis.map(v=>esc(v[1])+' around '+fd(addD(v[0]))).join('; ')+'. Ask your pediatrician which vaccines are due.</dd>':'')
+   +'<dt>WHO weight for boys this week</dt><dd>Median '+lbOz(med*1000)+' ('+med.toFixed(2)+' kg); normal range '+lbOz(lo*1000)+' to '+lbOz(hi*1000)+' (3rd to 97th percentile).</dd>'
+   +'</dl><p class="sub" style="margin-top:10px">'+(basis.startsWith('Anchor')?'Based on an official checklist, guideline or dataset at this age.':'Placed between monthly anchors; no source sets milestones week by week.')+'</p></div>';
+  document.getElementById('wkAlerts').innerHTML=WIN.filter(w=>w[0]<=we&&w[1]>=ws).map(w=>'<div class="note '+w[2]+'">'+esc(w[3])+'</div>').join('');
+}
+
+// ---------- growth ----------
+let gMetric='weight',gRange=91;
+const birthRows=()=>[{id:'birth-w',date:ymd(BIRTH),kind:'weight',value:BW,source:'clinic',note:'Birth'}].concat(BL?[{id:'birth-l',date:ymd(BIRTH),kind:'length',value:BL,source:'clinic',note:'Birth'}]:[]);
+function allM(){return birthRows().concat(S.measures).map(r=>{const day=dayOf(pd(r.date)),v=r.kind==='weight'?r.value/1000:r.value;const z=zOf(r.kind,day,v);return{...r,day,z}}).sort((a,b)=>a.day-b.day||(a.id>b.id?1:-1))}
+function growthAlerts(){const A=[],M=allM(),W=M.filter(r=>r.kind==='weight');
+  for(const r of M)if(Math.abs(r.z)>5)A.push(['info','The '+r.kind+' on '+fd(pd(r.date))+' is far outside the WHO range. Likely a typing or unit error; check it.']);
+  const early=W.filter(r=>r.day>0&&r.day<=21);
+  for(const r of early){const loss=(BW-r.value)/BW;if(loss>0.10)A.push(['warn','Weight on '+fd(pd(r.date))+' is '+(loss*100).toFixed(1)+'% below birth weight. Over 10% needs evaluation: contact your pediatrician today.'])}
+  const td=todayDay(),last=W.filter(r=>r.day>0).slice(-1)[0];
+  if(last&&last.day>=14&&last.day<=35&&last.value<BW)A.push([last.day>=21?'warn':'info','Latest weight ('+fd(pd(last.date))+') is still below birth weight at day '+last.day+'. '+(last.day>=21?'Contact your pediatrician (NICE: assess if not regained by 3 weeks).':'Mention it promptly; most babies regain by day 14 and nearly all by day 21.')]);
+  if(last&&last.z<-2)A.push(['warn','Latest weight is below the 2nd percentile. Contact your pediatrician.']);
+  const C=W.filter(r=>r.source==='clinic'&&r.day>=10);
+  if(C.length>=2){const base=C[0].z,thr=base<-1.34?0.67:base>1.34?2.0:1.34,a=C[C.length-2],b=C[C.length-1];
+    const drop=x=>base-x.z>=thr;
+    if(drop(a)&&drop(b))A.push(['warn','Weight has fallen '+(base-b.z).toFixed(2)+' z from his 2-week baseline on two clinic visits in a row (threshold '+thr+' z, NICE NG75). Bring this up with your pediatrician now.']);
+    else if(drop(b))A.push(['info','The latest clinic weight is well below his 2-week baseline percentile. One reading is not a trend: recheck at the next visit.']);
+    if(b.z-base>0.67)A.push(['','Weight has moved up more than one percentile band since his 2-week baseline. Informational only: mention at the next visit.'])}
+  return A}
+function renderGrowth(){const M=allM(),W=M.filter(r=>r.kind==='weight'),lw=W[W.length-1],L=M.filter(r=>r.kind==='length').slice(-1)[0],Hc=M.filter(r=>r.kind==='head').slice(-1)[0];
+  const C=W.filter(r=>r.source==='clinic'),pc=C.length>=2?C[C.length-2]:null,lc=C[C.length-1];
+  let rate='';if(pc&&lc&&pc.day>=10&&lc.day>pc.day){const g=(lc.value-pc.value)/(lc.day-pc.day),med=(valAt('weight',lc.day,0)-valAt('weight',pc.day,0))*1000/(lc.day-pc.day);rate='<div class="stat"><span class="sub">Gain between last 2 clinic weights</span><b>'+Math.round(g)+' g/day</b><span class="sub">'+(g/28.35*7).toFixed(1)+' oz/week · WHO median '+Math.round(med)+' g/day</span></div>'}
+  document.getElementById('gStats').innerHTML=
+   '<div class="stat"><span class="sub">Weight, '+fd(pd(lw.date))+' ('+esc(lw.source)+')</span><b>'+lbOz(lw.value)+'</b><span class="sub">'+pctTxt(lw.z)+' percentile · z '+lw.z.toFixed(2)+'</span></div>'
+   +(L?'<div class="stat"><span class="sub">Length, '+fd(pd(L.date))+'</span><b>'+(L.value/2.54).toFixed(1)+' in</b><span class="sub">'+pctTxt(L.z)+' percentile</span></div>':'')
+   +(Hc?'<div class="stat"><span class="sub">Head, '+fd(pd(Hc.date))+'</span><b>'+(Hc.value/2.54).toFixed(1)+' in</b><span class="sub">'+pctTxt(Hc.z)+' percentile</span></div>':'')+rate;
+  const A=growthAlerts();
+  document.getElementById('gAlerts').innerHTML=(A.length?A.map(a=>'<div class="note '+a[0]+'">'+esc(a[1])+'</div>').join(''):'<div class="note">No growth flags. Percentiles are computed from WHO boys\' standards; your pediatrician\'s chart is the reference if they differ.</div>');
+  document.querySelectorAll('#gMetric button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===gMetric));
+  document.querySelectorAll('#gRange button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===gRange));
+  drawChart();
+  document.getElementById('mTable').innerHTML='<thead><tr><th>Date</th><th>Measure</th><th class="n">Value</th><th class="n">Pctile</th><th></th></tr></thead><tbody>'
+   +M.slice().reverse().map(r=>'<tr><td>'+fd(pd(r.date))+'<br><span class="tag">day '+r.day+' · '+esc(r.source)+'</span></td><td>'+esc(r.kind)+(r.note?'<br><span class="tag">'+esc(r.note)+'</span>':'')+'</td><td class="n">'+(r.kind==='weight'?lbOz(r.value)+'<br><span class="tag">'+(r.value/1000).toFixed(3)+' kg</span>':(r.value/2.54).toFixed(1)+' in<br><span class="tag">'+r.value.toFixed(1)+' cm</span>')+'</td><td class="n">'+pctTxt(r.z)+'</td><td>'+(r.id.startsWith('birth')?'':'<button class="ghost" data-delm="'+esc(r.id)+'" aria-label="Delete">✕</button>')+'</td></tr>').join('')+'</tbody>'}
+const chartEl=document.getElementById('chart');
+function drawChart(){const s=chartEl,Wd=s.clientWidth,Ht=s.clientHeight;if(!Wd)return;
+  const k=gMetric,pts=allM().filter(r=>r.kind===k&&r.day<=400);
+  const x0=0,x1=gRange===91?91:365,vis=pts.filter(p=>p.day<=x1);
+  let lo=valAt(k,0,-2.2),hi=valAt(k,x1,2.3);for(const p of vis){const v=k==='weight'?p.value/1000:p.value;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const ml=40,mr=12,mt=10,mb=28,X=d=>ml+(d-x0)/(x1-x0)*(Wd-ml-mr),Y=v=>mt+(1-(v-lo)/(hi-lo))*(Ht-mt-mb);
+  const step=Math.max(1,Math.round((x1-x0)/60)),line=z=>{let p='';for(let d=x0;d<=x1;d+=step)p+=(p?'L':'M')+X(d).toFixed(1)+' '+Y(valAt(k,d,z)).toFixed(1);return p};
+  const band=(za,zb)=>{let p='';for(let d=x0;d<=x1;d+=step)p+=(p?'L':'M')+X(d).toFixed(1)+' '+Y(valAt(k,d,zb)).toFixed(1);for(let d=x1-((x1-x0)%step);d>=x0;d-=step)p+='L'+X(d).toFixed(1)+' '+Y(valAt(k,d,za)).toFixed(1);return p+'Z'};
+  let g='<path d="'+band(-1.881,1.881)+'" fill="var(--sky)"/><path d="'+band(-1.036,1.036)+'" fill="var(--blue)" opacity=".12"/>'
+   +'<path d="'+line(0)+'" fill="none" stroke="var(--blue)" stroke-dasharray="5 4" stroke-width="1.5"/>'
+   +[-2,2].map(z=>'<path d="'+line(z)+'" fill="none" stroke="var(--coral)" stroke-dasharray="1 4" stroke-width="1.5"/>').join('');
+  // axes
+  const narrow=Wd<520,ticks=x1<=130?[0,14,28,42,56,70,84,98,112].filter(d=>d<=x1):CPS.map(c=>c.day).concat([0]).filter(d=>d<=x1);
+  for(const d of ticks){g+='<line x1="'+X(d)+'" x2="'+X(d)+'" y1="'+mt+'" y2="'+(Ht-mb)+'" stroke="var(--line)"/>';if(!narrow||d%28===0||x1>130)g+='<text x="'+X(d)+'" y="'+(Ht-8)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+(x1<=130?'w'+d/7:Math.round(d/30.4)+'m')+'</text>'}
+  const yv=k==='weight'?[2,3,4,5,6,7,8,9,10,11,12,13,14].filter(v=>v>=lo&&v<=hi):[];const yl=k==='weight'?yv.map(v=>[v,(v*2.20462).toFixed(0)+' lb']):[];
+  if(k!=='weight'){const st=k==='length'?5:2;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)yl.push([v,(v/2.54).toFixed(0)+'″'])}
+  for(const[v,t]of yl)g+='<text x="'+(ml-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+t+'</text>';
+  const cl=vis.filter(p=>p.source==='clinic');if(cl.length>1)g+='<path d="'+cl.map((p,i)=>(i?'L':'M')+X(p.day)+' '+Y(k==='weight'?p.value/1000:p.value)).join('')+'" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+  for(const p of vis){const v=k==='weight'?p.value/1000:p.value;g+='<circle cx="'+X(p.day)+'" cy="'+Y(v)+'" r="5" fill="'+(p.source==='clinic'?'var(--ink)':'var(--bg)')+'" stroke="var(--ink)" stroke-width="2"><title>'+esc(fd(pd(p.date))+': '+pctTxt(p.z))+'</title></circle>'}
+  if(!vis.length)g+='<text x="'+(Wd/2)+'" y="'+(Ht/2)+'" text-anchor="middle" fill="var(--mute)" font-size="14">No '+k+' measurements yet</text>';
+  s.innerHTML=g}
+const ro=new ResizeObserver(()=>{if(!document.getElementById('v-growth').hidden)drawChart()});ro.observe(chartEl);
+
+// ---------- log ----------
+const TAGS=['Skin/rash','Feeding','Diaper','Sleep','Temperature','Behavior','Milestone','Health','Other'];
+let lTag=null;
+function renderLog(){const q=document.getElementById('lq').value.trim().toLowerCase();
+  document.getElementById('lTags').innerHTML='<button class="chip" data-lt="" aria-pressed="'+(!lTag)+'">All</button>'+TAGS.map(t=>'<button class="chip" data-lt="'+esc(t)+'" aria-pressed="'+(lTag===t)+'">'+esc(t)+'</button>').join('');
+  const N=S.notes.filter(n=>(!lTag||(n.tags||[]).includes(lTag))&&(!q||(n.text+' '+(n.tags||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.at<b.at?1:-1);
+  if(!N.length){document.getElementById('lList').innerHTML='<p class="mute">'+(S.notes.length?'No notes match.':'No notes yet. Tap + Note to log anything: "rash on left leg", "first big smile", "fussy after 6 pm".')+'</p>';return}
+  let h='',day='';
+  for(const n of N){const d=n.at.slice(0,10);if(d!==day){day=d;const dd=dayOf(pd(d));h+='<div class="daylbl">'+fd(pd(d))+' <span class="tag">· week '+Math.floor(dd/7)+', day '+dd+'</span></div>'}
+    h+='<div class="entry"><time>'+esc(fmtTime(n.at))+'</time><div><p>'+esc(n.text)+'</p>'+((n.tags||[]).length||n.tempF?'<span class="tag">'+esc((n.tags||[]).join(' · '))+(n.tempF?' · '+esc(n.tempF)+'°F '+esc(n.tempMethod||''):'')+'</span>':'')+'</div><button class="ghost" data-edn="'+esc(n.id)+'" aria-label="Edit note">Edit</button></div>'}
+  document.getElementById('lList').innerHTML=h}
+function fmtTime(at){const[h,m]=at.slice(11,16).split(':').map(Number);return((h%12)||12)+':'+pad(m)+(h<12?' am':' pm')}
+const localStamp=d=>ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+
+// ---------- flags ----------
+function feverFor(day){return day<90?['100.4°F (38.0°C) rectal','Under 3 months: call the pediatrician right away at this temperature, day or night, even if he seems well. Use a rectal thermometer; skip ear thermometers before 6 months. Don\'t give fever medicine first unless a doctor says so.']
+ :day<183?['101°F (38.3°C)','3 to 6 months: call the pediatrician at this temperature. No ibuprofen under 6 months unless a doctor says so.']
+ :['103°F (39.4°C)','Over 6 months: call at this temperature, for any fever lasting more than 24 hours, or repeatedly above 104°F.']}
+const FLAGS=[['t1','Emergency: call 911 or go to the ER now',['Blue or gray skin or lips that does not go away','Struggling to breathe: ribs pulling in, grunting, nose flaring, pauses in breathing, or over about 60 breaths a minute at rest','Limp, unresponsive, or cannot be woken enough to feed','A seizure','A rash that does not fade when you press a clear glass on it*','Green (bile-colored) or bloody vomit*','A bulging soft spot on his head*','A painful, swollen scrotum or a lump in the groin*','Cord stump that is actively bleeding']],
+['t2','Call the pediatrician now, day or night',['Fever at or above the line for his age (above)','Fewer than about 6 wet diapers a day after day 5, no stool for 48 hours in the first weeks, or signs of dehydration: no tears, dry mouth, sunken soft spot','Yellowing skin or eyes that is spreading or deepening, or jaundice with poor feeding or a baby who is hard to wake','Too tired or uninterested to eat, a weak suck, or high-pitched crying that comfort does not settle','Forceful vomiting after every feed (especially at 2 to 8 weeks), or vomiting with a swollen, hard belly','White, pale gray, clay-colored or red stool (call the same day)','Redness, a bad smell or discharge around the cord','Rash plus fever under 3 months']],
+['t3','Raise at the next visit, or sooner if it worries you',['Lost a skill he used to have: don\'t wait, call (CDC "Act Early")','Not doing items on the checklist for his age: ask about developmental screening','Not reacting to loud sounds, or not turning to your voice by 4 months','Using one arm or leg much more than the other, or a strong hand preference before 12 months','Body that feels very stiff or very floppy','Eyes that still cross or wander after about 3 months','Weight drifting down across percentile bands over several clinic visits']]];
+function renderFlags(){const d=todayDay(),[line,txt]=feverFor(d);document.getElementById('fLine').textContent=line;document.getElementById('fNote').textContent=txt;
+  document.getElementById('flags').innerHTML=FLAGS.map(f=>'<div class="tier '+f[0]+'"><h2>'+esc(f[1])+'</h2><ul>'+f[2].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>').join('')
+  +'<p class="sub">* Standard emergency signs from the research notes not yet checked against a primary source; they err toward calling. The tiers are built from AAP and children\'s hospital guidance. When unsure, call. If a concern stays after talking to the doctor, you can contact early intervention yourself at <a href="https://www.cdc.gov/FindEI">cdc.gov/FindEI</a>; no referral needed.</p>'}
+
+// ---------- export ----------
+function buildExport(){const M=allM();return{schema:'baby-tracker/1',exported_at:new Date().toISOString(),exported_local:localStamp(new Date()),age_days:todayDay(),
+  baby:{birth_date:ymd(BIRTH),gestation:CFG.ga||null,sex:'male',birth_weight_g:BW,birth_length_cm:BL,feeding:CFG.feeding||null},
+  notes:S.notes.slice().sort((a,b)=>a.at<b.at?-1:1).map(n=>({id:n.id,at:n.at,age_days:dayOf(pd(n.at.slice(0,10))),text:n.text,tags:n.tags||[],temp_f:n.tempF||null,temp_method:n.tempMethod||null})),
+  measurements:M.map(r=>({id:r.id,date:r.date,age_days:r.day,kind:r.kind,value:r.value,unit:r.kind==='weight'?'g':'cm',source:r.source,note:r.note||'',who_z:+r.z.toFixed(3),who_percentile:+(Phi(r.z)*100).toFixed(1)})),
+  milestones:Object.keys(MSI).map(k=>({id:k,checkpoint_months:MSI[k].m,domain:MSI[k].dom,item:MSI[k].t,first_seen:S.miles[k]?S.miles[k].seen:null})),
+  growth_flags:growthAlerts().map(a=>a[1])}}
+function renderExport(){const le=S.meta&&S.meta.lastExport;const newN=le?S.notes.filter(n=>(n.created||n.at)>le).length:S.notes.length;
+  document.getElementById('xInfo').textContent=S.notes.length+' notes, '+S.measures.length+' measurements, '+Object.keys(S.miles).length+' milestones seen. '+(le?'Last export '+le.slice(0,10)+'; '+newN+' new notes since.':'Not exported yet.');
+  document.getElementById('store').textContent=dbState==='device'?'Everything is saved on this phone only. The weekly export is your backup; restore it below if you change phones.':dbState==='local'?'Data is saved in this browser only.':dbState==='error'?'Account storage unreachable; using this device.':'Connecting to saved data…'}
+async function markExported(){const st=localStamp(new Date());S.meta=Object.assign({},S.meta,{lastExport:st});saveLocal();if(db)try{await db.doc('meta/profile').set(S.meta)}catch(e){}renderExport()}
+document.getElementById('xSave').onclick=async()=>{const msg=document.getElementById('xMsg'),data=JSON.stringify(buildExport(),null,1),name='baby-log-'+ymd(new Date())+'.json';
+  const blob=new Blob([data],{type:'application/json'});
+  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg.textContent='Shared '+name+'. Upload it to the project chat.';markExported();return}}catch(e){if(e&&e.name==='AbortError'){msg.textContent='Cancelled.';return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg.textContent='Saved '+name+' to Downloads. Upload it to the project chat.';markExported()};
+document.getElementById('xFile').onchange=async e=>{const f=e.target.files[0],msg=document.getElementById('xMsg');if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.schema!=='baby-tracker/1')throw 0;let n=0;
+    for(const x of j.notes||[])if(!S.notes.some(y=>y.id===x.id)){const o={id:x.id,at:x.at,text:x.text,tags:x.tags||[],created:x.at};if(x.temp_f){o.tempF=x.temp_f;o.tempMethod=x.temp_method}S.notes.push(o);n++}
+    for(const x of j.measurements||[])if(!String(x.id).startsWith('birth')&&!S.measures.some(y=>y.id===x.id)){S.measures.push({id:x.id,date:x.date,kind:x.kind,value:x.value,source:x.source,note:x.note||''});n++}
+    for(const x of j.milestones||[])if(x.first_seen&&!S.miles[x.id]&&MSI[x.id]){S.miles[x.id]={id:x.id,seen:x.first_seen,at:x.first_seen};n++}
+    saveLocal();render();msg.textContent='Restored '+n+' entries from '+f.name+'.'}catch(err){msg.textContent='That file is not an export from this app.'}e.target.value=''};
+document.getElementById('xCopy').onclick=async()=>{const data=JSON.stringify(buildExport(),null,1),pre=document.getElementById('xPre'),msg=document.getElementById('xMsg');
+  try{await navigator.clipboard.writeText(data);msg.textContent='Copied. Paste it into the project chat.';markExported()}catch(e){pre.hidden=false;pre.textContent=data;msg.textContent='Copy was blocked; select the text below and copy it.'}};
+
+// ---------- note sheet ----------
+let editId=null,nTags=[],whenTouched=false;
+const sheet=document.getElementById('sheet');
+function openNote(n){editId=n?n.id:null;nTags=n?[...(n.tags||[])]:[];whenTouched=!!n;
+  document.getElementById('sTitle').textContent=n?'Edit note':'Quick note';
+  document.getElementById('nText').value=n?n.text:'';document.getElementById('nWhen').value=n?n.at:localStamp(new Date());
+  document.getElementById('nTempV').value=n&&n.tempF||'';document.getElementById('nTempM').value=n&&n.tempMethod||'rectal';
+  document.getElementById('nDel').hidden=!n;renderTags();sheet.classList.add('open');setTimeout(()=>document.getElementById('nText').focus(),50)}
+function closeNote(){sheet.classList.remove('open')}
+function renderTags(){document.getElementById('nTags').innerHTML=TAGS.map(t=>'<button type="button" class="chip" data-nt="'+esc(t)+'" aria-pressed="'+nTags.includes(t)+'">'+esc(t)+'</button>').join('');
+  document.getElementById('nTemp').hidden=!nTags.includes('Temperature');hint()}
+function hint(){const h=[],v=parseFloat(document.getElementById('nTempV').value),day=dayOf(pd((document.getElementById('nWhen').value||localStamp(new Date())).slice(0,10)));
+  if(nTags.includes('Temperature')&&v){const lim=day<90?100.4:day<183?101:103;if(v>=lim)h.push(['warn','At '+v+'°F he is at or above the call line for his age ('+lim+'°F). Call the pediatrician now. Save the note after.'])}
+  if(nTags.includes('Skin/rash'))h.push(['info','Press a clear glass on the rash: if it does not fade, that is an emergency. Rash with fever under 3 months: call now.']);
+  if(nTags.includes('Diaper'))h.push(['info','White, pale gray, clay-colored or red stool: call the pediatrician the same day.']);
+  document.getElementById('nHint').innerHTML=h.map(x=>'<div class="note '+x[0]+'">'+esc(x[1])+'</div>').join('')}
+document.getElementById('fab').onclick=()=>openNote(null);
+document.getElementById('nCancel').onclick=closeNote;
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeNote()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))closeNote()});
+document.getElementById('nTags').addEventListener('click',e=>{const t=e.target.closest('[data-nt]');if(!t)return;const v=t.dataset.nt;nTags=nTags.includes(v)?nTags.filter(x=>x!==v):nTags.concat(v);renderTags()});
+document.getElementById('nTempV').oninput=hint;document.getElementById('nWhen').oninput=()=>{whenTouched=true;hint()};
+document.getElementById('nForm').onsubmit=e=>{e.preventDefault();const text=document.getElementById('nText').value.trim();if(!text)return;
+  const old=editId&&S.notes.find(n=>n.id===editId),at=whenTouched?document.getElementById('nWhen').value:localStamp(new Date());
+  const tv=parseFloat(document.getElementById('nTempV').value),hasT=nTags.includes('Temperature')&&tv;
+  const n={id:editId||uid(),at,text,tags:nTags.slice(),created:old?old.created:localStamp(new Date())};if(hasT){n.tempF=tv;n.tempMethod=document.getElementById('nTempM').value}
+  put('notes',n.id,n);closeNote();toast(old?'Note updated':'Note saved · '+fmtTime(at))};
+document.getElementById('nDel').onclick=()=>{const old=S.notes.find(n=>n.id===editId);if(!old)return;put('notes',old.id,null);closeNote();toast('Note deleted',()=>put('notes',old.id,old))};
+let tt;function toast(t,undo){const el=document.getElementById('toast'),b=document.getElementById('toastB');document.getElementById('toastT').textContent=t;b.hidden=!undo;b.onclick=()=>{undo();el.classList.remove('show')};el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),undo?7000:2500)}
+
+// ---------- events ----------
+document.getElementById('prevW').onclick=()=>{viewWeek=Math.max(0,viewWeek-1);cpSel=null;render()};
+document.getElementById('nextW').onclick=()=>{viewWeek=Math.min(52,viewWeek+1);cpSel=null;render()};
+document.getElementById('todayW').onclick=()=>{viewWeek=Math.max(0,Math.floor(todayDay()/7));cpSel=null;render()};
+document.getElementById('cpChips').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b){cpSel=CPS.find(c=>c.m===+b.dataset.cp);render()}});
+document.getElementById('msList').addEventListener('change',e=>{const c=e.target;
+  if(c.dataset.ms){const k=c.dataset.ms;put('miles',k,c.checked?{id:k,seen:ymd(new Date()),at:localStamp(new Date())}:null)}
+  else if(c.dataset.msd&&c.value){const k=c.dataset.msd;put('miles',k,Object.assign({},S.miles[k],{id:k,seen:c.value}))}});
+document.getElementById('gMetric').onclick=e=>{const b=e.target.closest('[data-m]');if(b){gMetric=b.dataset.m;renderGrowth()}};
+document.getElementById('gRange').onclick=e=>{const b=e.target.closest('[data-r]');if(b){gRange=+b.dataset.r;renderGrowth()}};
+document.getElementById('mTable').addEventListener('click',e=>{const b=e.target.closest('[data-delm]');if(!b)return;const old=S.measures.find(m=>m.id===b.dataset.delm);if(!old)return;put('measures',old.id,null);toast('Measurement deleted',()=>put('measures',old.id,old))});
+document.getElementById('lq').oninput=renderLog;
+document.getElementById('lTags').onclick=e=>{const b=e.target.closest('[data-lt]');if(b){lTag=b.dataset.lt||null;renderLog()}};
+document.getElementById('lList').onclick=e=>{const b=e.target.closest('[data-edn]');if(b)openNote(S.notes.find(n=>n.id===b.dataset.edn))};
+const num=id=>{const v=parseFloat(document.getElementById(id).value);return isFinite(v)&&v>0?v:null};
+document.getElementById('mDate').value=ymd(new Date());
+document.getElementById('mForm').onsubmit=e=>{e.preventDefault();const date=document.getElementById('mDate').value,source=document.getElementById('mSrc').value,note=document.getElementById('mNote').value.trim(),msg=document.getElementById('mMsg');
+  if(!date||dayOf(pd(date))<0){msg.textContent='Pick a date on or after '+fdy(BIRTH)+'.';return}
+  let g=null;const kg=num('mKg'),lb=num('mLb'),oz=num('mOz');if(kg)g=kg*1000;else if(lb||oz)g=((lb||0)*16+(oz||0))*28.3495;
+  const len=num('mLenCm')||(num('mLenIn')?num('mLenIn')*2.54:null),hc=num('mHcCm')||(num('mHcIn')?num('mHcIn')*2.54:null);
+  const rows=[];if(g)rows.push(['weight',Math.round(g)]);if(len)rows.push(['length',+len.toFixed(1)]);if(hc)rows.push(['head',+hc.toFixed(1)]);
+  if(!rows.length){msg.textContent='Enter at least one value.';return}
+  for(const[kind,value]of rows){const id=uid()+kind[0];put('measures',id,{id,date,kind,value,source,note,created:localStamp(new Date())})}
+  e.target.reset();document.getElementById('mDate').value=ymd(new Date());msg.textContent='Saved '+rows.length+' value'+(rows.length>1?'s':'')+'.'};
+
+function render(){renderHeader();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'week';
+  if(v==='week')renderWeek();else if(v==='growth')renderGrowth();else if(v==='log')renderLog();else if(v==='flags')renderFlags();else renderExport()}
+route();connect();
+}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
