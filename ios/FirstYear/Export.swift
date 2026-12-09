@@ -38,6 +38,22 @@ struct ExportFile: Codable {
         var item: String?
         var firstSeen: String?
     }
+    struct MedOut: Codable {
+        var id: String
+        var name: String
+        var dose: String?
+        var howOften: String?
+        var start: String
+        var end: String?
+        var note: String?
+    }
+    struct FirstOut: Codable {
+        var id: String
+        var title: String
+        var date: String
+        var ageDays: Int?
+        var note: String?
+    }
     var schema: String
     var exportedAt: String?
     var exportedLocal: String?
@@ -48,6 +64,8 @@ struct ExportFile: Codable {
     var measurements: [MeasureOut]?
     var milestones: [MilestoneOut]?
     var growthFlags: [String]?
+    var medications: [MedOut]? = nil
+    var firsts: [FirstOut]? = nil
 }
 
 enum Exporter {
@@ -64,9 +82,16 @@ enum Exporter {
             ExportFile.MilestoneOut(id: it.id, checkpointMonths: it.months, domain: it.domain, item: it.text, firstSeen: data.milestones[it.id].map { Fmt.ymd($0) })
         }
         let iso = ISO8601DateFormatter()
-        return ExportFile(schema: "baby-tracker/1", exportedAt: iso.string(from: now), exportedLocal: Fmt.stamp(now), ageDays: Cal.days(from: cfg.birth, to: now), app: "ios",
+        var out = ExportFile(schema: "baby-tracker/1", exportedAt: iso.string(from: now), exportedLocal: Fmt.stamp(now), ageDays: Cal.days(from: cfg.birth, to: now), app: "ios",
                           baby: .init(birthDate: Fmt.ymd(cfg.birth), gestation: cfg.gestation, sex: "male", birthWeightG: cfg.birthWeightG, birthLengthCm: cfg.birthLengthCm, feeding: cfg.feeding),
                           notes: notes, measurements: ms, milestones: miles, growthFlags: Growth.alerts(cfg, data.measures).map { $0.text })
+        out.medications = data.medications.sorted { $0.start < $1.start }.map { m in
+            ExportFile.MedOut(id: m.id, name: m.name, dose: m.dose, howOften: m.howOften, start: Fmt.ymd(m.start), end: m.end.map { Fmt.ymd($0) }, note: m.note)
+        }
+        out.firsts = data.firsts.sorted { $0.date < $1.date }.map { f in
+            ExportFile.FirstOut(id: f.id, title: f.title, date: Fmt.ymd(f.date), ageDays: Cal.days(from: cfg.birth, to: f.date), note: f.note)
+        }
+        return out
     }
 
     /// Writes the export to a temporary file and returns its URL.
@@ -102,8 +127,21 @@ enum Exporter {
         for x in f.milestones ?? [] where data.milestones[x.id] == nil && known.contains(x.id) {
             if let s = x.firstSeen, let d = Fmt.parseYMD(s) {
                 data.milestones[x.id] = d
+                if let item = BabyContent.milestones.first(where: { $0.id == x.id }), !data.firsts.contains(where: { $0.id == "ms-" + x.id }) {
+                    data.firsts.append(FirstEntry(id: "ms-" + x.id, title: item.text, date: d))
+                }
                 added += 1
             }
+        }
+        for m in f.medications ?? [] where !data.medications.contains(where: { $0.id == m.id }) {
+            guard let st = Fmt.parseYMD(m.start) else { continue }
+            data.medications.append(Medication(id: m.id, name: m.name, dose: m.dose ?? "", howOften: m.howOften ?? "", start: st, end: m.end.flatMap { Fmt.parseYMD($0) }, note: m.note ?? ""))
+            added += 1
+        }
+        for x in f.firsts ?? [] where !data.firsts.contains(where: { $0.id == x.id }) {
+            guard let d = Fmt.parseYMD(x.date) else { continue }
+            data.firsts.append(FirstEntry(id: x.id, title: x.title, date: d, note: x.note ?? ""))
+            added += 1
         }
         if data.config == nil, let b = f.baby, let bd = Fmt.parseYMD(b.birthDate), let bw = b.birthWeightG {
             data.config = BabyConfig(birth: bd, birthWeightG: bw, birthLengthCm: b.birthLengthCm, gestation: b.gestation ?? "", feeding: b.feeding ?? "exclusively breastfed")

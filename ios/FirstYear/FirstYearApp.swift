@@ -13,44 +13,22 @@ struct FirstYearApp: App {
 
 struct RootView: View {
     @EnvironmentObject var store: Store
-    @State private var addingNote = false
-    @State private var addingMeasure = false
 
     var body: some View {
         if let cfg = store.data.config {
-            ZStack(alignment: .bottomTrailing) {
-                TabView {
-                    WeekView(cfg: cfg)
-                        .tabItem { Label("This week", systemImage: "calendar") }
-                    GrowthView(cfg: cfg)
-                        .tabItem { Label("Growth", systemImage: "chart.line.uptrend.xyaxis") }
-                    LogView(cfg: cfg)
-                        .tabItem { Label("Log", systemImage: "list.bullet.rectangle") }
-                    FlagsView(cfg: cfg)
-                        .tabItem { Label("Red flags", systemImage: "exclamationmark.triangle") }
-                    ExportView(cfg: cfg)
-                        .tabItem { Label("Export", systemImage: "square.and.arrow.up") }
-                }
-                .tint(.fyBlue)
-                Menu {
-                    Button { addingNote = true } label: { Label("Quick note", systemImage: "square.and.pencil") }
-                    Button { addingMeasure = true } label: { Label("Weight, length or head", systemImage: "ruler") }
-                } label: {
-                    Label("Add", systemImage: "plus")
-                        .font(.headline)
-                        .padding(.horizontal, 20)
-                        .frame(height: 52)
-                        .background(Color.fyCoral)
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
-                        .shadow(radius: 6, y: 3)
-                }
-                .padding(.trailing, 18)
-                .padding(.bottom, 64)
-                .accessibilityLabel("Add a note or a measurement")
+            TabView {
+                GrowthView(cfg: cfg)
+                    .tabItem { Label("Growth", systemImage: "scalemass") }
+                MedicineView(cfg: cfg)
+                    .tabItem { Label("Medicine", systemImage: "pills") }
+                FirstsView(cfg: cfg)
+                    .tabItem { Label("Firsts", systemImage: "star") }
+                NotesView(cfg: cfg)
+                    .tabItem { Label("Notes", systemImage: "square.and.pencil") }
+                MoreView(cfg: cfg)
+                    .tabItem { Label("More", systemImage: "ellipsis.circle") }
             }
-            .sheet(isPresented: $addingNote) { NoteEditor(cfg: cfg, existing: nil).environmentObject(store) }
-            .sheet(isPresented: $addingMeasure) { MeasureForm(cfg: cfg).environmentObject(store) }
+            .tint(.fyBlue)
         } else {
             NavigationStack { SetupView(existing: nil) }
         }

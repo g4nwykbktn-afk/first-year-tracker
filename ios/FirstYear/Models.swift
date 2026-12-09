@@ -45,13 +45,78 @@ struct BodyMeasure: Codable, Identifiable, Equatable {
     var note: String = ""
 }
 
+struct Medication: Codable, Identifiable, Equatable {
+    var id: String = UUID().uuidString
+    var name: String
+    var dose: String = ""
+    var howOften: String = ""
+    var start: Date
+    /// nil while he is still taking it
+    var end: Date? = nil
+    var note: String = ""
+}
+
+struct FirstEntry: Codable, Identifiable, Equatable {
+    var id: String = UUID().uuidString
+    var title: String
+    var date: Date
+    var note: String = ""
+}
+
 struct AppData: Codable {
     var config: BabyConfig? = nil
     var notes: [Note] = []
     var measures: [BodyMeasure] = []
-    /// milestone id -> date first seen
+    /// milestone id -> date first seen (from the first version of the app; kept for the export file)
     var milestones: [String: Date] = [:]
     var lastExport: Date? = nil
+    var medications: [Medication] = []
+    var firsts: [FirstEntry] = []
+    var migratedMilestones: Bool = false
+    var fixedBirthDetails: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case config, notes, measures, milestones, lastExport, medications, firsts, migratedMilestones, fixedBirthDetails
+    }
+
+    init() {}
+
+    /// Every field is optional when reading, so data saved by an older version of the app always loads.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        config = try? c.decodeIfPresent(BabyConfig.self, forKey: .config)
+        notes = (try? c.decodeIfPresent([Note].self, forKey: .notes)) ?? []
+        measures = (try? c.decodeIfPresent([BodyMeasure].self, forKey: .measures)) ?? []
+        milestones = (try? c.decodeIfPresent([String: Date].self, forKey: .milestones)) ?? [:]
+        lastExport = try? c.decodeIfPresent(Date.self, forKey: .lastExport)
+        medications = (try? c.decodeIfPresent([Medication].self, forKey: .medications)) ?? []
+        firsts = (try? c.decodeIfPresent([FirstEntry].self, forKey: .firsts)) ?? []
+        migratedMilestones = (try? c.decodeIfPresent(Bool.self, forKey: .migratedMilestones)) ?? false
+        fixedBirthDetails = (try? c.decodeIfPresent(Bool.self, forKey: .fixedBirthDetails)) ?? false
+    }
+
+    /// One-time updates when the simpler version first opens.
+    mutating func upgrade() {
+        if !migratedMilestones {
+            for (mid, d) in milestones where !firsts.contains(where: { $0.id == "ms-" + mid }) {
+                if let item = BabyContent.milestones.first(where: { $0.id == mid }) {
+                    firsts.append(FirstEntry(id: "ms-" + mid, title: item.text, date: d))
+                }
+            }
+            migratedMilestones = true
+        }
+        if !fixedBirthDetails {
+            // The first version saved the wrong birthday (Dec 7) and birth weight. Fix only that exact mistake.
+            if var c = config, Fmt.ymd(c.birth) == "2026-12-07", abs(c.birthWeightG - 3799) < 30 {
+                c.birth = Fmt.parseYMD("2026-12-03") ?? c.birth
+                c.birthWeightG = 3856
+                c.gestation = "38w3d"
+                if c.birthLengthCm == nil { c.birthLengthCm = 52.1 }
+                config = c
+            }
+            fixedBirthDetails = true
+        }
+    }
 }
 
 extension JSONEncoder {
@@ -82,7 +147,13 @@ final class Store: ObservableObject {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         url = dir.appendingPathComponent("first-year-data.json")
         if let raw = try? Data(contentsOf: url), let decoded = try? JSONDecoder.app.decode(AppData.self, from: raw) {
-            data = decoded
+            // Keep a copy of the data exactly as the older version left it, before any one-time update.
+            let backup = dir.appendingPathComponent("first-year-data-before-simple.json")
+            if !FileManager.default.fileExists(atPath: backup.path) { try? raw.write(to: backup, options: .atomic) }
+            var d = decoded
+            d.upgrade()
+            data = d
+            save()
         } else {
             data = AppData()
         }

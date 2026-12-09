@@ -1,72 +1,93 @@
 import SwiftUI
 import Charts
 
-struct BandPoint: Identifiable {
-    let day: Int
-    let p3: Double, p15: Double, p50: Double, p85: Double, p97: Double, zm2: Double, zp2: Double
-    var id: Int { day }
+struct ChartPt: Identifiable {
+    let id: String
+    let date: Date
+    let y: Double
+}
+
+/// One visit: everything measured on the same day.
+struct VisitRow: Identifiable {
+    let date: Date
+    let weight: BodyMeasure?
+    let length: BodyMeasure?
+    let head: BodyMeasure?
+    let isBirth: Bool
+    var id: Date { date }
 }
 
 struct GrowthView: View {
     @EnvironmentObject var store: Store
     let cfg: BabyConfig
     @State private var metric: MeasureKind = .weight
-    @State private var range: Int = 91
     @State private var adding = false
 
-    /// Display units: weight in lb, length and head in inches.
-    private func disp(_ k: MeasureKind, who v: Double) -> Double { k == .weight ? v * 2.20462 : v / 2.54 }
+    private var all: [BodyMeasure] { Growth.birthRows(cfg) + store.data.measures }
+
+    private var visits: [VisitRow] {
+        let groups = Dictionary(grouping: all, by: { Cal.day0($0.date) })
+        return groups.keys.sorted(by: >).map { d in
+            let g = groups[d] ?? []
+            return VisitRow(date: d,
+                            weight: g.last(where: { $0.kind == .weight }),
+                            length: g.last(where: { $0.kind == .length }),
+                            head: g.last(where: { $0.kind == .head }),
+                            isBirth: g.contains(where: { $0.id.hasPrefix("birth") }))
+        }
+    }
+
+    private func inchText(_ cm: Double) -> String {
+        let i = (cm / 2.54 * 4).rounded() / 4
+        return String(format: "%g", i) + " in"
+    }
 
     var body: some View {
-        let rows = Growth.rows(cfg, store.data.measures)
-        let alerts = Growth.alerts(cfg, store.data.measures)
+        let v = visits
         NavigationStack {
             List {
-                Section {
-                    stats(rows)
-                    if alerts.isEmpty {
-                        Banner(level: .plain, text: "No growth flags. Percentiles use the WHO boys' standards; your pediatrician's chart is the reference if they differ.")
-                    } else {
-                        ForEach(alerts) { a in Banner(level: a.level, text: a.text) }
+                if let w = all.filter({ $0.kind == .weight }).max(by: { $0.date < $1.date }) {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Last weighed \(Fmt.long(w.date))").font(.subheadline).foregroundColor(.fyMute)
+                            Text(Fmt.lbOz(w.value)).font(.largeTitle.bold()).foregroundColor(.fyBlue)
+                            if let l = all.filter({ $0.kind == .length }).max(by: { $0.date < $1.date }) {
+                                Text("Height \(inchText(l.value)) on \(Fmt.short(l.date))").font(.subheadline)
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
-                .listRowSeparator(.hidden)
 
                 Section {
-                    Picker("Measure", selection: $metric) {
-                        ForEach(MeasureKind.allCases) { k in Text(k.title).tag(k) }
+                    Picker("Show", selection: $metric) {
+                        Text("Weight").tag(MeasureKind.weight)
+                        Text("Height").tag(MeasureKind.length)
                     }
                     .pickerStyle(.segmented)
-                    Picker("Range", selection: $range) {
-                        Text("3 months").tag(91)
-                        Text("Year").tag(365)
-                    }
-                    .pickerStyle(.segmented)
-                    chart(rows)
-                        .frame(height: 300)
-                    Text("Band: WHO boys' 3rd to 97th percentile, median dashed. Red dotted lines are the 2nd and 98th (the US \"talk to your pediatrician\" line). Dark dots are clinic, orange dots are home. Drift checks use clinic weights only.")
-                        .font(.footnote).foregroundColor(.fyMute)
+                    chart
+                        .frame(height: 220)
                 }
 
-                Section("All measurements") {
-                    ForEach(Array(rows.reversed())) { r in
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading) {
-                                Text(Fmt.short(r.m.date)).font(.subheadline.bold())
-                                Text("day \(r.day) · \(r.m.source)\(r.m.note.isEmpty ? "" : " · " + r.m.note)").font(.caption).foregroundColor(.fyMute)
+                Section("Every visit") {
+                    ForEach(v) { r in
+                        HStack(alignment: .firstTextBaseline) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Fmt.long(r.date)).font(.body.bold())
+                                if r.isBirth { Text("Birth").font(.caption).foregroundColor(.fyMute) }
                             }
                             Spacer()
-                            VStack(alignment: .trailing) {
-                                Text("\(r.m.kind.title): \(r.m.kind == .weight ? Fmt.lbOz(r.m.value) : Fmt.inches(r.m.value))").font(.subheadline)
-                                Text("\(Fmt.percentile(r.z)) percentile").font(.caption).foregroundColor(.fyMute)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                if let w = r.weight { Text(Fmt.lbOz(w.value)) }
+                                if let l = r.length { Text(inchText(l.value) + " tall").font(.subheadline).foregroundColor(.fyMute) }
+                                if let h = r.head { Text("head " + inchText(h.value)).font(.caption).foregroundColor(.fyMute) }
                             }
                         }
                         .deleteDisabled(r.isBirth)
                     }
                     .onDelete { idx in
-                        let list = Array(rows.reversed())
-                        let ids = idx.map { list[$0].m.id }
-                        store.data.measures.removeAll { ids.contains($0.id) }
+                        let days = idx.map { Cal.day0(v[$0].date) }
+                        store.data.measures.removeAll { days.contains(Cal.day0($0.date)) }
                     }
                 }
             }
@@ -74,128 +95,39 @@ struct GrowthView: View {
             .navigationTitle("Growth")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { adding = true } label: { Label("Add", systemImage: "plus") }
+                    Button { adding = true } label: { Label("Add", systemImage: "plus.circle.fill") }
                 }
             }
             .sheet(isPresented: $adding) { MeasureForm(cfg: cfg).environmentObject(store) }
         }
     }
 
-    @ViewBuilder private func stats(_ rows: [MeasureRow]) -> some View {
-        let w = rows.filter { $0.m.kind == .weight }
-        let len = rows.last(where: { $0.m.kind == .length })
-        let hc = rows.last(where: { $0.m.kind == .head })
-        let clinic = w.filter { $0.m.source == "clinic" }
-        VStack(alignment: .leading, spacing: 10) {
-            if let lw = w.last {
-                stat("Weight, \(Fmt.short(lw.m.date)) (\(lw.m.source))", Fmt.lbOz(lw.m.value), "\(Fmt.percentile(lw.z)) percentile · z \(String(format: "%.2f", lw.z))")
-            }
-            if let l = len { stat("Length, \(Fmt.short(l.m.date))", Fmt.inches(l.m.value), "\(Fmt.percentile(l.z)) percentile") }
-            if let h = hc { stat("Head, \(Fmt.short(h.m.date))", Fmt.inches(h.m.value), "\(Fmt.percentile(h.z)) percentile") }
-            if clinic.count >= 2 {
-                let a = clinic[clinic.count - 2], b = clinic[clinic.count - 1]
-                if a.day >= 10 && b.day > a.day {
-                    let g = (b.m.value - a.m.value) / Double(b.day - a.day)
-                    let med = (WHO.value(.weight, day: Double(b.day), z: 0) - WHO.value(.weight, day: Double(a.day), z: 0)) * 1000 / Double(b.day - a.day)
-                    stat("Gain between last 2 clinic weights", "\(Int(g.rounded())) g/day", "\(String(format: "%.1f", g / 28.35 * 7)) oz/week · WHO median \(Int(med.rounded())) g/day")
-                }
-            }
-        }
-    }
-
-    private func stat(_ label: String, _ big: String, _ small: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundColor(.fyMute)
-            Text(big).font(.title2.bold()).foregroundColor(.fyBlue)
-            Text(small).font(.caption).foregroundColor(.fyMute)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Color.fyCard)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    @ViewBuilder private func chart(_ rows: [MeasureRow]) -> some View {
+    @ViewBuilder private var chart: some View {
         let k = metric
-        let xMax = range
-        let step = max(1, xMax / 60)
-        let bands: [BandPoint] = stride(from: 0, through: xMax, by: step).map { d in
-            let dd = Double(d)
-            return BandPoint(day: d,
-                             p3: disp(k, who: WHO.value(k, day: dd, z: -1.881)),
-                             p15: disp(k, who: WHO.value(k, day: dd, z: -1.036)),
-                             p50: disp(k, who: WHO.value(k, day: dd, z: 0)),
-                             p85: disp(k, who: WHO.value(k, day: dd, z: 1.036)),
-                             p97: disp(k, who: WHO.value(k, day: dd, z: 1.881)),
-                             zm2: disp(k, who: WHO.value(k, day: dd, z: -2)),
-                             zp2: disp(k, who: WHO.value(k, day: dd, z: 2)))
-        }
-        let pts = rows.filter { $0.m.kind == k && $0.day <= xMax && $0.day >= 0 }
-        let clinicPts = pts.filter { $0.m.source == "clinic" }
-        let values = pts.map { disp(k, who: WHO.whoUnits($0.m)) }
-        let lo = min(bands.map { $0.zm2 }.min() ?? 0, values.min() ?? .infinity) * 0.97
-        let hi = max(bands.map { $0.zp2 }.max() ?? 1, values.max() ?? 0) * 1.03
-        let ticks: [Int] = xMax <= 91 ? [0, 14, 28, 42, 56, 70, 84] : [0, 61, 122, 183, 274, 365]
-
-        Chart {
-            ForEach(bands) { b in
-                AreaMark(x: .value("Day", b.day), yStart: .value("P3", b.p3), yEnd: .value("P97", b.p97))
-                    .foregroundStyle(Color.fySky)
-            }
-            ForEach(bands) { b in
-                LineMark(x: .value("Day", b.day), y: .value("Value", b.p50), series: .value("Line", "P50"))
-                    .foregroundStyle(Color.fyBlue)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-            }
-            ForEach(bands) { b in
-                LineMark(x: .value("Day", b.day), y: .value("Value", b.p15), series: .value("Line", "P15"))
-                    .foregroundStyle(Color.fyBlue.opacity(0.35))
-                    .lineStyle(StrokeStyle(lineWidth: 1))
-            }
-            ForEach(bands) { b in
-                LineMark(x: .value("Day", b.day), y: .value("Value", b.p85), series: .value("Line", "P85"))
-                    .foregroundStyle(Color.fyBlue.opacity(0.35))
-                    .lineStyle(StrokeStyle(lineWidth: 1))
-            }
-            ForEach(bands) { b in
-                LineMark(x: .value("Day", b.day), y: .value("Value", b.zm2), series: .value("Line", "Zm2"))
-                    .foregroundStyle(Color.fyCoral)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [1, 4]))
-            }
-            ForEach(bands) { b in
-                LineMark(x: .value("Day", b.day), y: .value("Value", b.zp2), series: .value("Line", "Zp2"))
-                    .foregroundStyle(Color.fyCoral)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [1, 4]))
-            }
-            ForEach(clinicPts) { r in
-                LineMark(x: .value("Day", r.day), y: .value("Value", disp(k, who: WHO.whoUnits(r.m))), series: .value("Line", "Clinic"))
-                    .foregroundStyle(Color.fyInk)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-            }
-            ForEach(pts) { r in
-                PointMark(x: .value("Day", r.day), y: .value("Value", disp(k, who: WHO.whoUnits(r.m))))
-                    .foregroundStyle(r.m.source == "clinic" ? Color.fyInk : Color.fyCoral)
-                    .symbolSize(60)
-            }
-        }
-        .chartXScale(domain: 0...xMax)
-        .chartYScale(domain: lo...hi)
-        .chartXAxis {
-            AxisMarks(values: ticks) { v in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let d = v.as(Int.self) {
-                        Text(xMax <= 91 ? "w\(d / 7)" : "\(Int((Double(d) / 30.44).rounded()))m")
-                    }
+        let pts = all.filter { $0.kind == k }.sorted { $0.date < $1.date }
+        let ys = pts.map { k == .weight ? $0.value / 453.592 : $0.value / 2.54 }
+        let chartPoints = pts.map { ChartPt(id: $0.id, date: $0.date, y: k == .weight ? $0.value / 453.592 : $0.value / 2.54) }
+        if pts.count < 2 {
+            Text("The graph appears once there are two \(k == .weight ? "weights" : "heights").")
+                .font(.footnote).foregroundColor(.fyMute)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            let lo = (ys.min() ?? 0) * 0.95
+            let hi = (ys.max() ?? 1) * 1.05
+            Chart {
+                ForEach(chartPoints) { p in
+                    LineMark(x: .value("Date", p.date), y: .value("Value", p.y))
+                        .foregroundStyle(Color.fyBlue)
+                    PointMark(x: .value("Date", p.date), y: .value("Value", p.y))
+                        .foregroundStyle(Color.fyCoral)
                 }
             }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading) { v in
-                AxisGridLine()
-                AxisValueLabel {
-                    if let y = v.as(Double.self) {
-                        Text(k == .weight ? "\(Int(y.rounded())) lb" : "\(Int(y.rounded()))″")
+            .chartYScale(domain: lo...hi)
+            .chartYAxis {
+                AxisMarks(position: .leading) { val in
+                    AxisGridLine()
+                    AxisValueLabel {
+                        if let y = val.as(Double.self) { Text(k == .weight ? String(format: "%.1f lb", y) : String(format: "%.1f in", y)) }
                     }
                 }
             }
@@ -222,13 +154,9 @@ struct MeasureForm: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Use this for numbers from a doctor's visit (or a home scale) so they go on the growth chart. Fill in only what you have.")
+                    Text("Type what the doctor told you. Fill in only what you have.")
                         .font(.footnote).foregroundColor(.fyMute)
                     DatePicker("Date", selection: $date, in: cfg.birth...Date(), displayedComponents: .date)
-                    Picker("Where", selection: $source) {
-                        Text("Doctor's visit").tag("clinic")
-                        Text("Home scale").tag("home")
-                    }
                     Picker("Units", selection: $metric) {
                         Text("lb, oz, inches").tag(false)
                         Text("kg, cm").tag(true)
@@ -247,10 +175,10 @@ struct MeasureForm: View {
                         }
                     }
                 }
-                Section("Length") {
+                Section("Height (length)") {
                     HStack { TextField(metric ? "e.g. 50.2" : "e.g. 19.75", text: $len).keyboardType(.decimalPad); Text(metric ? "cm" : "in").foregroundColor(.fyMute) }
                 }
-                Section("Head around") {
+                Section("Head (optional)") {
                     HStack { TextField(metric ? "e.g. 33.5" : "e.g. 13.2", text: $head).keyboardType(.decimalPad); Text(metric ? "cm" : "in").foregroundColor(.fyMute) }
                 }
                 Section {
@@ -258,7 +186,7 @@ struct MeasureForm: View {
                 }
                 if !error.isEmpty { Text(error).foregroundColor(.fyCoral) }
             }
-            .navigationTitle("Add measurement")
+            .navigationTitle("Add weight / height")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
